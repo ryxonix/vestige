@@ -1,0 +1,17 @@
+{
+  "manifest_version": 3,
+  "name": "Vestige C - cookies",
+  "version": "1.0.0",
+  "description": "Controlled test extension: writes a script cookie and an HttpOnly cookie carrying a page canary.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA4hyHxz4wtPusmTGnwi0QsyvjkpivZ3xeuQJOr3wgO//H0M7d4lZbxwsxqlG/rlnCp+G//nbyNYFhPY2Ddy63Vc/GSI4YY3aTtT1Vj/PhjAJS+1rqHARYIQoASwkT6AIGnU9ZsuLtiSIr9NeAfWmzqlp7lrmBPIsHpSTzdOFQ0JPIOKZeE3iNxgT/xd/AGRAVhyy/x+8/MUuQ/I/qvRAqzgWhlidgYCPBsyZDHISw9Fg9NpbkENmTEV+EyWXWYzLWyR4lNlx3iX8ZYy3wLMYa6lGGh9HXnvGt8oQ7oOYUK0b3nmflIhFzn5vYQ0ZHo0GKrLTlzrbRHp3EcjnMV1VQowIDAQAB",
+  "permissions": ["storage", "cookies", "management"],
+  "host_permissions": ["http://127.0.0.1/*", "http://localhost/*"],
+  "background": {"service_worker": "background.js"},
+  "content_scripts": [
+    {
+      "matches": ["http://127.0.0.1/*", "http://localhost/*"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}

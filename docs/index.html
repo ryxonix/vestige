@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Vestige — measured reports</title>
+  <style>
+    :root { --ink:#17202a; --muted:#5b6b7b; --line:#d9e2ec; --blue:#1769aa; }
+    * { box-sizing:border-box; }
+    body { font:16px/1.6 system-ui, -apple-system, Segoe UI, sans-serif; color:var(--ink); max-width:900px; margin:3rem auto; padding:0 1.25rem 4rem; }
+    h1 { letter-spacing:-.02em; margin-bottom:.2rem; }
+    h2 { margin-top:2.2rem; border-bottom:1px solid var(--line); padding-bottom:.4rem; }
+    p { color:#334155; }
+    .muted { color:var(--muted); }
+    .cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:.8rem; margin:1.2rem 0; }
+    .card { border:1px solid var(--line); border-radius:.6rem; padding:.9rem 1rem; background:#fbfdff; }
+    .card .n { font-size:1.5rem; font-weight:700; }
+    .card .l { color:var(--muted); font-size:.8rem; text-transform:uppercase; letter-spacing:.05em; }
+    a { color:var(--blue); }
+    table { border-collapse:collapse; width:100%; margin:.8rem 0 1.2rem; font-size:.95rem; }
+    th, td { border:1px solid var(--line); padding:.5rem .6rem; text-align:left; vertical-align:top; }
+    th { background:#f2f6fa; }
+    .btn { display:inline-block; margin:.25rem .5rem .25rem 0; padding:.55rem .85rem; background:var(--blue); color:white; border-radius:.4rem; text-decoration:none; }
+    footer { margin-top:3rem; border-top:1px solid var(--line); padding-top:1rem; color:var(--muted); font-size:.85rem; }
+  </style>
+</head>
+<body>
+  <h1>Vestige</h1>
+  <p class="muted">Canary-attributed measurement of post-uninstall browser-extension residual state — Chromium MV3, controlled extensions, synthetic local origin.</p>
+
+  <div class="cards">
+    <div class="card"><div class="n">24/24</div><div class="l">runs completed</div></div>
+    <div class="card"><div class="n">1.00</div><div class="l">class F1</div></div>
+    <div class="card"><div class="n">0</div><div class="l">control false positives</div></div>
+    <div class="card"><div class="n">81/81</div><div class="l">dual tracks attributed</div></div>
+  </div>
+
+  <h2>Measured reports</h2>
+  <p>
+    <a class="btn" href="reports/canonical/report.html">Canonical batch report</a>
+    <a class="btn" href="reports/dual/report.html">Dual-attribution report</a>
+  </p>
+  <table>
+    <thead><tr><th>Batch</th><th>Design</th><th>Result</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><code>20261211-134633</code></td>
+        <td>6 extensions × 3 repeats</td>
+        <td>18/18 runs; 45/45 expected classes; 0 false positives; Jaccard 1.00</td>
+      </tr>
+      <tr>
+        <td><code>20261211-135312</code></td>
+        <td>2 overlapping-class pairs × 3 repeats</td>
+        <td>6/6 runs; 81/81 strong tracks assigned to one writer; purity 1.00</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2>Key measured ordering</h2>
+  <table>
+    <thead><tr><th>Artifact class</th><th>Evicted at</th><th>Operation</th></tr></thead>
+    <tbody>
+      <tr><td>cookie</td><td><code>S7a</code></td><td>cookies only</td></tr>
+      <tr><td>localStorage / IndexedDB</td><td><code>S7b</code></td><td>localStorage + IndexedDB</td></tr>
+      <tr><td>service-worker registration</td><td><code>S7c</code></td><td>service-worker unregister</td></tr>
+      <tr><td>CacheStorage</td><td><code>S7d</code></td><td>CacheStorage only</td></tr>
+    </tbody>
+  </table>
+  <p class="muted">Unregistering the service worker removed the registration but left its CacheStorage intact until the explicit cache clear. Operations are cumulative in this fixed order, so eviction stages are ordered minimal stages, not independence proofs.</p>
+
+  <h2>Source and documentation</h2>
+  <p>See the repository <a href="https://github.com/ryxonix/vestige">README</a> for the protocol, novelty position, limitations and reproduction commands.</p>
+
+  <footer>
+    Controlled testbed results only. This is not a survey of arbitrary Chrome Web Store extensions, and it does not detect malicious intent.
+  </footer>
+</body>
+</html>

@@ -1,0 +1,12 @@
+extension,artifact_class,runs,S3,S4,S5,S6,S7a,S7b,S7c,S7d,S7,best_confidence
+a_dom,dom_node,3,3,0,0,0,0,0,0,0,0,confirmed
+e_combined,dom_node,6,6,0,0,0,0,0,0,0,0,confirmed
+a_dom,injected_script,3,3,0,0,0,0,0,0,0,0,confirmed
+e_combined,injected_script,6,6,0,0,0,0,0,0,0,0,confirmed
+b_storage,local_storage,3,3,3,3,3,3,0,0,0,0,confirmed
+e_combined,local_storage,6,6,6,6,6,6,0,0,0,0,confirmed
+b_storage,indexeddb,3,3,3,3,3,3,0,0,0,0,confirmed
+e_combined,indexeddb,6,6,6,6,6,6,0,0,0,0,confirmed
+e_combined,cookie,6,6,6,6,6,0,0,0,0,0,confirmed
+e_combined,cache_storage,6,6,6,6,6,6,6,6,0,0,confirmed
+e_combined,service_worker,6,6,6,6,6,6,6,0,0,0,confirmed

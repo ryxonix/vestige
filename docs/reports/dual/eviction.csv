@@ -1,0 +1,8 @@
+extension,artifact_class,at_rest_runs,S7a,S7b,S7c,S7d,S7,survived_all,best_confidence
+e_combined,local_storage,6,0,6,0,0,0,0,confirmed
+b_storage,local_storage,3,0,3,0,0,0,0,confirmed
+e_combined,indexeddb,6,0,6,0,0,0,0,confirmed
+b_storage,indexeddb,3,0,3,0,0,0,0,confirmed
+e_combined,cookie,6,6,0,0,0,0,0,confirmed
+e_combined,cache_storage,6,0,0,0,6,0,0,confirmed
+e_combined,service_worker,6,0,0,6,0,0,0,confirmed

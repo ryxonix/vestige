@@ -1,0 +1,422 @@
+{
+  "min_confidence": "probable",
+  "post_removal_stages": [
+    "S3",
+    "S4",
+    "S5",
+    "S6",
+    "S7a",
+    "S7b",
+    "S7c",
+    "S7d",
+    "S7"
+  ],
+  "rows": [
+    {
+      "extension": "a_dom",
+      "type": "dom_node",
+      "type_label": "Injected DOM node",
+      "stages": {
+        "S3": 3,
+        "S4": 0,
+        "S5": 0,
+        "S6": 0,
+        "S7a": 0,
+        "S7b": 0,
+        "S7c": 0,
+        "S7d": 0,
+        "S7": 0
+      },
+      "runs": 3,
+      "max_confidence": "confirmed"
+    },
+    {
+      "extension": "d_sw",
+      "type": "dom_node",
+      "type_label": "Injected DOM node",
+      "stages": {
+        "S3": 3,
+        "S4": 0,
+        "S5": 0,
+        "S6": 0,
+        "S7a": 0,
+        "S7b": 0,
+        "S7c": 0,
+        "S7d": 0,
+        "S7": 0
+      },
+      "runs": 3,
+      "max_confidence": "probable"
+    },
+    {
+      "extension": "e_combined",
+      "type": "dom_node",
+      "type_label": "Injected DOM node",
+      "stages": {
+        "S3": 3,
+        "S4": 0,
+        "S5": 0,
+        "S6": 0,
+        "S7a": 0,
+        "S7b": 0,
+        "S7c": 0,
+        "S7d": 0,
+        "S7": 0
+      },
+      "runs": 3,
+      "max_confidence": "confirmed"
+    },
+    {
+      "extension": "a_dom",
+      "type": "injected_script",
+      "type_label": "Live injected script/global",
+      "stages": {
+        "S3": 3,
+        "S4": 0,
+        "S5": 0,
+        "S6": 0,
+        "S7a": 0,
+        "S7b": 0,
+        "S7c": 0,
+        "S7d": 0,
+        "S7": 0
+      },
+      "runs": 3,
+      "max_confidence": "confirmed"
+    },
+    {
+      "extension": "e_combined",
+      "type": "injected_script",
+      "type_label": "Live injected script/global",
+      "stages": {
+        "S3": 3,
+        "S4": 0,
+        "S5": 0,
+        "S6": 0,
+        "S7a": 0,
+        "S7b": 0,
+        "S7c": 0,
+        "S7d": 0,
+        "S7": 0
+      },
+      "runs": 3,
+      "max_confidence": "confirmed"
+    },
+    {
+      "extension": "b_storage",
+      "type": "local_storage",
+      "type_label": "localStorage",
+      "stages": {
+        "S3": 3,
+        "S4": 3,
+        "S5": 3,
+        "S6": 3,
+        "S7a": 3,
+        "S7b": 0,
+        "S7c": 0,
+        "S7d": 0,
+        "S7": 0
+      },
+      "runs": 3,
+      "max_confidence": "confirmed"
+    },
+    {
+      "extension": "e_combined",
+      "type": "local_storage",
+      "type_label": "localStorage",
+      "stages": {
+        "S3": 3,
+        "S4": 3,
+        "S5": 3,
+        "S6": 3,
+        "S7a": 3,
+        "S7b": 0,
+        "S7c": 0,
+        "S7d": 0,
+        "S7": 0
+      },
+      "runs": 3,
+      "max_confidence": "confirmed"
+    },
+    {
+      "extension": "b_storage",
+      "type": "indexeddb",
+      "type_label": "IndexedDB",
+      "stages": {
+        "S3": 3,
+        "S4": 3,
+        "S5": 3,
+        "S6": 3,
+        "S7a": 3,
+        "S7b": 0,
+        "S7c": 0,
+        "S7d": 0,
+        "S7": 0
+      },
+      "runs": 3,
+      "max_confidence": "confirmed"
+    },
+    {
+      "extension": "e_combined",
+      "type": "indexeddb",
+      "type_label": "IndexedDB",
+      "stages": {
+        "S3": 3,
+        "S4": 3,
+        "S5": 3,
+        "S6": 3,
+        "S7a": 3,
+        "S7b": 0,
+        "S7c": 0,
+        "S7d": 0,
+        "S7": 0
+      },
+      "runs": 3,
+      "max_confidence": "confirmed"
+    },
+    {
+      "extension": "c_cookie",
+      "type": "cookie",
+      "type_label": "Cookie",
+      "stages": {
+        "S3": 3,
+        "S4": 3,
+        "S5": 3,
+        "S6": 3,
+        "S7a": 0,
+        "S7b": 0,
+        "S7c": 0,
+        "S7d": 0,
+        "S7": 0
+      },
+      "runs": 3,
+      "max_confidence": "confirmed"
+    },
+    {
+      "extension": "e_combined",
+      "type": "cookie",
+      "type_label": "Cookie",
+      "stages": {
+        "S3": 3,
+        "S4": 3,
+        "S5": 3,
+        "S6": 3,
+        "S7a": 0,
+        "S7b": 0,
+        "S7c": 0,
+        "S7d": 0,
+        "S7": 0
+      },
+      "runs": 3,
+      "max_confidence": "confirmed"
+    },
+    {
+      "extension": "d_sw",
+      "type": "cache_storage",
+      "type_label": "CacheStorage",
+      "stages": {
+        "S3": 3,
+        "S4": 3,
+        "S5": 3,
+        "S6": 3,
+        "S7a": 3,
+        "S7b": 3,
+        "S7c": 3,
+        "S7d": 0,
+        "S7": 0
+      },
+      "runs": 3,
+      "max_confidence": "confirmed"
+    },
+    {
+      "extension": "e_combined",
+      "type": "cache_storage",
+      "type_label": "CacheStorage",
+      "stages": {
+        "S3": 3,
+        "S4": 3,
+        "S5": 3,
+        "S6": 3,
+        "S7a": 3,
+        "S7b": 3,
+        "S7c": 3,
+        "S7d": 0,
+        "S7": 0
+      },
+      "runs": 3,
+      "max_confidence": "confirmed"
+    },
+    {
+      "extension": "d_sw",
+      "type": "service_worker",
+      "type_label": "Service worker registration",
+      "stages": {
+        "S3": 3,
+        "S4": 3,
+        "S5": 3,
+        "S6": 3,
+        "S7a": 3,
+        "S7b": 3,
+        "S7c": 0,
+        "S7d": 0,
+        "S7": 0
+      },
+      "runs": 3,
+      "max_confidence": "confirmed"
+    },
+    {
+      "extension": "e_combined",
+      "type": "service_worker",
+      "type_label": "Service worker registration",
+      "stages": {
+        "S3": 3,
+        "S4": 3,
+        "S5": 3,
+        "S6": 3,
+        "S7a": 3,
+        "S7b": 3,
+        "S7c": 0,
+        "S7d": 0,
+        "S7": 0
+      },
+      "runs": 3,
+      "max_confidence": "confirmed"
+    }
+  ],
+  "combined": [
+    {
+      "extension": "ALL",
+      "type": "dom_node",
+      "type_label": "Injected DOM node",
+      "stages": {
+        "S3": 9,
+        "S4": 0,
+        "S5": 0,
+        "S6": 0,
+        "S7a": 0,
+        "S7b": 0,
+        "S7c": 0,
+        "S7d": 0,
+        "S7": 0
+      },
+      "runs": 18,
+      "max_confidence": "confirmed"
+    },
+    {
+      "extension": "ALL",
+      "type": "injected_script",
+      "type_label": "Live injected script/global",
+      "stages": {
+        "S3": 6,
+        "S4": 0,
+        "S5": 0,
+        "S6": 0,
+        "S7a": 0,
+        "S7b": 0,
+        "S7c": 0,
+        "S7d": 0,
+        "S7": 0
+      },
+      "runs": 18,
+      "max_confidence": "confirmed"
+    },
+    {
+      "extension": "ALL",
+      "type": "local_storage",
+      "type_label": "localStorage",
+      "stages": {
+        "S3": 6,
+        "S4": 6,
+        "S5": 6,
+        "S6": 6,
+        "S7a": 6,
+        "S7b": 0,
+        "S7c": 0,
+        "S7d": 0,
+        "S7": 0
+      },
+      "runs": 18,
+      "max_confidence": "confirmed"
+    },
+    {
+      "extension": "ALL",
+      "type": "indexeddb",
+      "type_label": "IndexedDB",
+      "stages": {
+        "S3": 6,
+        "S4": 6,
+        "S5": 6,
+        "S6": 6,
+        "S7a": 6,
+        "S7b": 0,
+        "S7c": 0,
+        "S7d": 0,
+        "S7": 0
+      },
+      "runs": 18,
+      "max_confidence": "confirmed"
+    },
+    {
+      "extension": "ALL",
+      "type": "cookie",
+      "type_label": "Cookie",
+      "stages": {
+        "S3": 6,
+        "S4": 6,
+        "S5": 6,
+        "S6": 6,
+        "S7a": 0,
+        "S7b": 0,
+        "S7c": 0,
+        "S7d": 0,
+        "S7": 0
+      },
+      "runs": 18,
+      "max_confidence": "confirmed"
+    },
+    {
+      "extension": "ALL",
+      "type": "cache_storage",
+      "type_label": "CacheStorage",
+      "stages": {
+        "S3": 6,
+        "S4": 6,
+        "S5": 6,
+        "S6": 6,
+        "S7a": 6,
+        "S7b": 6,
+        "S7c": 6,
+        "S7d": 0,
+        "S7": 0
+      },
+      "runs": 18,
+      "max_confidence": "confirmed"
+    },
+    {
+      "extension": "ALL",
+      "type": "service_worker",
+      "type_label": "Service worker registration",
+      "stages": {
+        "S3": 6,
+        "S4": 6,
+        "S5": 6,
+        "S6": 6,
+        "S7a": 6,
+        "S7b": 6,
+        "S7c": 0,
+        "S7d": 0,
+        "S7": 0
+      },
+      "runs": 18,
+      "max_confidence": "confirmed"
+    }
+  ],
+  "totals": {
+    "a_dom": 3,
+    "b_storage": 3,
+    "c_cookie": 3,
+    "control": 3,
+    "d_sw": 3,
+    "e_combined": 3
+  }
+}

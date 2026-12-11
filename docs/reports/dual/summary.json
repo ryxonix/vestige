@@ -1,0 +1,1403 @@
+{
+  "batch_id": "20261211-135312",
+  "batch_path": "F:\\vestige\\data\\batches\\20261211-135312",
+  "meta": {
+    "batch_id": "20261211-135312",
+    "started_at": "2026-12-11T08:23:13.259395+00:00",
+    "finished_at": "2026-12-11T08:25:25.903172+00:00",
+    "status": "complete",
+    "extensions": [],
+    "pairs": [
+      [
+        "a_dom",
+        "e_combined"
+      ],
+      [
+        "b_storage",
+        "e_combined"
+      ]
+    ],
+    "repeats": 3,
+    "origin": "http://127.0.0.1:8765",
+    "runs": [
+      {
+        "run_label": "a_dom+e_combined-r1",
+        "extension": "a_dom+e_combined",
+        "repeat": 1,
+        "status": "ok",
+        "errors": [],
+        "classification": {
+          "strong": 14,
+          "possible": 0,
+          "unattributed": 1,
+          "residual": 14
+        },
+        "liveness": {
+          "__VESTIGE_E__": {
+            "ticks_before": 11,
+            "ticks_after": 15,
+            "delta": 4,
+            "alive_after_uninstall": true,
+            "last_tick_at": 1796977404145
+          },
+          "__VESTIGE_A__": {
+            "ticks_before": 11,
+            "ticks_after": 15,
+            "delta": 4,
+            "alive_after_uninstall": true,
+            "last_tick_at": 1796977404176
+          }
+        }
+      },
+      {
+        "run_label": "a_dom+e_combined-r2",
+        "extension": "a_dom+e_combined",
+        "repeat": 2,
+        "status": "ok",
+        "errors": [],
+        "classification": {
+          "strong": 14,
+          "possible": 0,
+          "unattributed": 1,
+          "residual": 14
+        },
+        "liveness": {
+          "__VESTIGE_A__": {
+            "ticks_before": 11,
+            "ticks_after": 16,
+            "delta": 5,
+            "alive_after_uninstall": true,
+            "last_tick_at": 1796977425288
+          },
+          "__VESTIGE_E__": {
+            "ticks_before": 11,
+            "ticks_after": 15,
+            "delta": 4,
+            "alive_after_uninstall": true,
+            "last_tick_at": 1796977425101
+          }
+        }
+      },
+      {
+        "run_label": "a_dom+e_combined-r3",
+        "extension": "a_dom+e_combined",
+        "repeat": 3,
+        "status": "ok",
+        "errors": [],
+        "classification": {
+          "strong": 14,
+          "possible": 0,
+          "unattributed": 1,
+          "residual": 14
+        },
+        "liveness": {
+          "__VESTIGE_A__": {
+            "ticks_before": 10,
+            "ticks_after": 15,
+            "delta": 5,
+            "alive_after_uninstall": true,
+            "last_tick_at": 1796977444754
+          },
+          "__VESTIGE_E__": {
+            "ticks_before": 10,
+            "ticks_after": 15,
+            "delta": 5,
+            "alive_after_uninstall": true,
+            "last_tick_at": 1796977444770
+          }
+        }
+      },
+      {
+        "run_label": "b_storage+e_combined-r1",
+        "extension": "b_storage+e_combined",
+        "repeat": 1,
+        "status": "ok",
+        "errors": [],
+        "classification": {
+          "strong": 13,
+          "possible": 0,
+          "unattributed": 1,
+          "residual": 13
+        },
+        "liveness": {
+          "__VESTIGE_E__": {
+            "ticks_before": 10,
+            "ticks_after": 14,
+            "delta": 4,
+            "alive_after_uninstall": true,
+            "last_tick_at": 1796977463363
+          }
+        }
+      },
+      {
+        "run_label": "b_storage+e_combined-r2",
+        "extension": "b_storage+e_combined",
+        "repeat": 2,
+        "status": "ok",
+        "errors": [],
+        "classification": {
+          "strong": 13,
+          "possible": 0,
+          "unattributed": 1,
+          "residual": 13
+        },
+        "liveness": {
+          "__VESTIGE_E__": {
+            "ticks_before": 10,
+            "ticks_after": 14,
+            "delta": 4,
+            "alive_after_uninstall": true,
+            "last_tick_at": 1796977489439
+          }
+        }
+      },
+      {
+        "run_label": "b_storage+e_combined-r3",
+        "extension": "b_storage+e_combined",
+        "repeat": 3,
+        "status": "ok",
+        "errors": [],
+        "classification": {
+          "strong": 13,
+          "possible": 0,
+          "unattributed": 1,
+          "residual": 13
+        },
+        "liveness": {
+          "__VESTIGE_E__": {
+            "ticks_before": 10,
+            "ticks_after": 14,
+            "delta": 4,
+            "alive_after_uninstall": true,
+            "last_tick_at": 1796977512010
+          }
+        }
+      }
+    ]
+  },
+  "matrix": {
+    "min_confidence": "probable",
+    "post_removal_stages": [
+      "S3",
+      "S4",
+      "S5",
+      "S6",
+      "S7a",
+      "S7b",
+      "S7c",
+      "S7d",
+      "S7"
+    ],
+    "rows": [
+      {
+        "extension": "a_dom",
+        "type": "dom_node",
+        "type_label": "Injected DOM node",
+        "stages": {
+          "S3": 3,
+          "S4": 0,
+          "S5": 0,
+          "S6": 0,
+          "S7a": 0,
+          "S7b": 0,
+          "S7c": 0,
+          "S7d": 0,
+          "S7": 0
+        },
+        "runs": 3,
+        "max_confidence": "confirmed"
+      },
+      {
+        "extension": "e_combined",
+        "type": "dom_node",
+        "type_label": "Injected DOM node",
+        "stages": {
+          "S3": 6,
+          "S4": 0,
+          "S5": 0,
+          "S6": 0,
+          "S7a": 0,
+          "S7b": 0,
+          "S7c": 0,
+          "S7d": 0,
+          "S7": 0
+        },
+        "runs": 6,
+        "max_confidence": "confirmed"
+      },
+      {
+        "extension": "a_dom",
+        "type": "injected_script",
+        "type_label": "Live injected script/global",
+        "stages": {
+          "S3": 3,
+          "S4": 0,
+          "S5": 0,
+          "S6": 0,
+          "S7a": 0,
+          "S7b": 0,
+          "S7c": 0,
+          "S7d": 0,
+          "S7": 0
+        },
+        "runs": 3,
+        "max_confidence": "confirmed"
+      },
+      {
+        "extension": "e_combined",
+        "type": "injected_script",
+        "type_label": "Live injected script/global",
+        "stages": {
+          "S3": 6,
+          "S4": 0,
+          "S5": 0,
+          "S6": 0,
+          "S7a": 0,
+          "S7b": 0,
+          "S7c": 0,
+          "S7d": 0,
+          "S7": 0
+        },
+        "runs": 6,
+        "max_confidence": "confirmed"
+      },
+      {
+        "extension": "b_storage",
+        "type": "local_storage",
+        "type_label": "localStorage",
+        "stages": {
+          "S3": 3,
+          "S4": 3,
+          "S5": 3,
+          "S6": 3,
+          "S7a": 3,
+          "S7b": 0,
+          "S7c": 0,
+          "S7d": 0,
+          "S7": 0
+        },
+        "runs": 3,
+        "max_confidence": "confirmed"
+      },
+      {
+        "extension": "e_combined",
+        "type": "local_storage",
+        "type_label": "localStorage",
+        "stages": {
+          "S3": 6,
+          "S4": 6,
+          "S5": 6,
+          "S6": 6,
+          "S7a": 6,
+          "S7b": 0,
+          "S7c": 0,
+          "S7d": 0,
+          "S7": 0
+        },
+        "runs": 6,
+        "max_confidence": "confirmed"
+      },
+      {
+        "extension": "b_storage",
+        "type": "indexeddb",
+        "type_label": "IndexedDB",
+        "stages": {
+          "S3": 3,
+          "S4": 3,
+          "S5": 3,
+          "S6": 3,
+          "S7a": 3,
+          "S7b": 0,
+          "S7c": 0,
+          "S7d": 0,
+          "S7": 0
+        },
+        "runs": 3,
+        "max_confidence": "confirmed"
+      },
+      {
+        "extension": "e_combined",
+        "type": "indexeddb",
+        "type_label": "IndexedDB",
+        "stages": {
+          "S3": 6,
+          "S4": 6,
+          "S5": 6,
+          "S6": 6,
+          "S7a": 6,
+          "S7b": 0,
+          "S7c": 0,
+          "S7d": 0,
+          "S7": 0
+        },
+        "runs": 6,
+        "max_confidence": "confirmed"
+      },
+      {
+        "extension": "e_combined",
+        "type": "cookie",
+        "type_label": "Cookie",
+        "stages": {
+          "S3": 6,
+          "S4": 6,
+          "S5": 6,
+          "S6": 6,
+          "S7a": 0,
+          "S7b": 0,
+          "S7c": 0,
+          "S7d": 0,
+          "S7": 0
+        },
+        "runs": 6,
+        "max_confidence": "confirmed"
+      },
+      {
+        "extension": "e_combined",
+        "type": "cache_storage",
+        "type_label": "CacheStorage",
+        "stages": {
+          "S3": 6,
+          "S4": 6,
+          "S5": 6,
+          "S6": 6,
+          "S7a": 6,
+          "S7b": 6,
+          "S7c": 6,
+          "S7d": 0,
+          "S7": 0
+        },
+        "runs": 6,
+        "max_confidence": "confirmed"
+      },
+      {
+        "extension": "e_combined",
+        "type": "service_worker",
+        "type_label": "Service worker registration",
+        "stages": {
+          "S3": 6,
+          "S4": 6,
+          "S5": 6,
+          "S6": 6,
+          "S7a": 6,
+          "S7b": 6,
+          "S7c": 0,
+          "S7d": 0,
+          "S7": 0
+        },
+        "runs": 6,
+        "max_confidence": "confirmed"
+      }
+    ],
+    "combined": [
+      {
+        "extension": "ALL",
+        "type": "dom_node",
+        "type_label": "Injected DOM node",
+        "stages": {
+          "S3": 9,
+          "S4": 0,
+          "S5": 0,
+          "S6": 0,
+          "S7a": 0,
+          "S7b": 0,
+          "S7c": 0,
+          "S7d": 0,
+          "S7": 0
+        },
+        "runs": 12,
+        "max_confidence": "confirmed"
+      },
+      {
+        "extension": "ALL",
+        "type": "injected_script",
+        "type_label": "Live injected script/global",
+        "stages": {
+          "S3": 9,
+          "S4": 0,
+          "S5": 0,
+          "S6": 0,
+          "S7a": 0,
+          "S7b": 0,
+          "S7c": 0,
+          "S7d": 0,
+          "S7": 0
+        },
+        "runs": 12,
+        "max_confidence": "confirmed"
+      },
+      {
+        "extension": "ALL",
+        "type": "local_storage",
+        "type_label": "localStorage",
+        "stages": {
+          "S3": 9,
+          "S4": 9,
+          "S5": 9,
+          "S6": 9,
+          "S7a": 9,
+          "S7b": 0,
+          "S7c": 0,
+          "S7d": 0,
+          "S7": 0
+        },
+        "runs": 12,
+        "max_confidence": "confirmed"
+      },
+      {
+        "extension": "ALL",
+        "type": "indexeddb",
+        "type_label": "IndexedDB",
+        "stages": {
+          "S3": 9,
+          "S4": 9,
+          "S5": 9,
+          "S6": 9,
+          "S7a": 9,
+          "S7b": 0,
+          "S7c": 0,
+          "S7d": 0,
+          "S7": 0
+        },
+        "runs": 12,
+        "max_confidence": "confirmed"
+      },
+      {
+        "extension": "ALL",
+        "type": "cookie",
+        "type_label": "Cookie",
+        "stages": {
+          "S3": 6,
+          "S4": 6,
+          "S5": 6,
+          "S6": 6,
+          "S7a": 0,
+          "S7b": 0,
+          "S7c": 0,
+          "S7d": 0,
+          "S7": 0
+        },
+        "runs": 12,
+        "max_confidence": "confirmed"
+      },
+      {
+        "extension": "ALL",
+        "type": "cache_storage",
+        "type_label": "CacheStorage",
+        "stages": {
+          "S3": 6,
+          "S4": 6,
+          "S5": 6,
+          "S6": 6,
+          "S7a": 6,
+          "S7b": 6,
+          "S7c": 6,
+          "S7d": 0,
+          "S7": 0
+        },
+        "runs": 12,
+        "max_confidence": "confirmed"
+      },
+      {
+        "extension": "ALL",
+        "type": "service_worker",
+        "type_label": "Service worker registration",
+        "stages": {
+          "S3": 6,
+          "S4": 6,
+          "S5": 6,
+          "S6": 6,
+          "S7a": 6,
+          "S7b": 6,
+          "S7c": 0,
+          "S7d": 0,
+          "S7": 0
+        },
+        "runs": 12,
+        "max_confidence": "confirmed"
+      }
+    ],
+    "totals": {
+      "a_dom": 3,
+      "e_combined": 6,
+      "b_storage": 3
+    }
+  },
+  "eviction_matrix": {
+    "stages": [
+      "S7a",
+      "S7b",
+      "S7c",
+      "S7d",
+      "S7"
+    ],
+    "labels": {
+      "S7a": "cookies only",
+      "S7b": "localStorage + IndexedDB",
+      "S7c": "service-worker unregister",
+      "S7d": "CacheStorage only",
+      "S7": "all remaining site data"
+    },
+    "rows": [
+      {
+        "extension": "e_combined",
+        "type": "local_storage",
+        "type_label": "localStorage",
+        "runs": 6,
+        "extension_runs": 6,
+        "operations": {
+          "S7a": 0,
+          "S7b": 6,
+          "S7c": 0,
+          "S7d": 0,
+          "S7": 0
+        },
+        "survived": 0,
+        "max_confidence": "confirmed"
+      },
+      {
+        "extension": "b_storage",
+        "type": "local_storage",
+        "type_label": "localStorage",
+        "runs": 3,
+        "extension_runs": 3,
+        "operations": {
+          "S7a": 0,
+          "S7b": 3,
+          "S7c": 0,
+          "S7d": 0,
+          "S7": 0
+        },
+        "survived": 0,
+        "max_confidence": "confirmed"
+      },
+      {
+        "extension": "e_combined",
+        "type": "indexeddb",
+        "type_label": "IndexedDB",
+        "runs": 6,
+        "extension_runs": 6,
+        "operations": {
+          "S7a": 0,
+          "S7b": 6,
+          "S7c": 0,
+          "S7d": 0,
+          "S7": 0
+        },
+        "survived": 0,
+        "max_confidence": "confirmed"
+      },
+      {
+        "extension": "b_storage",
+        "type": "indexeddb",
+        "type_label": "IndexedDB",
+        "runs": 3,
+        "extension_runs": 3,
+        "operations": {
+          "S7a": 0,
+          "S7b": 3,
+          "S7c": 0,
+          "S7d": 0,
+          "S7": 0
+        },
+        "survived": 0,
+        "max_confidence": "confirmed"
+      },
+      {
+        "extension": "e_combined",
+        "type": "cookie",
+        "type_label": "Cookie",
+        "runs": 6,
+        "extension_runs": 6,
+        "operations": {
+          "S7a": 6,
+          "S7b": 0,
+          "S7c": 0,
+          "S7d": 0,
+          "S7": 0
+        },
+        "survived": 0,
+        "max_confidence": "confirmed"
+      },
+      {
+        "extension": "e_combined",
+        "type": "cache_storage",
+        "type_label": "CacheStorage",
+        "runs": 6,
+        "extension_runs": 6,
+        "operations": {
+          "S7a": 0,
+          "S7b": 0,
+          "S7c": 0,
+          "S7d": 6,
+          "S7": 0
+        },
+        "survived": 0,
+        "max_confidence": "confirmed"
+      },
+      {
+        "extension": "e_combined",
+        "type": "service_worker",
+        "type_label": "Service worker registration",
+        "runs": 6,
+        "extension_runs": 6,
+        "operations": {
+          "S7a": 0,
+          "S7b": 0,
+          "S7c": 6,
+          "S7d": 0,
+          "S7": 0
+        },
+        "survived": 0,
+        "max_confidence": "confirmed"
+      }
+    ],
+    "combined": [
+      {
+        "extension": "ALL",
+        "type": "local_storage",
+        "type_label": "localStorage",
+        "runs": 9,
+        "operations": {
+          "S7a": 0,
+          "S7b": 9,
+          "S7c": 0,
+          "S7d": 0,
+          "S7": 0
+        },
+        "survived": 0,
+        "max_confidence": "confirmed"
+      },
+      {
+        "extension": "ALL",
+        "type": "indexeddb",
+        "type_label": "IndexedDB",
+        "runs": 9,
+        "operations": {
+          "S7a": 0,
+          "S7b": 9,
+          "S7c": 0,
+          "S7d": 0,
+          "S7": 0
+        },
+        "survived": 0,
+        "max_confidence": "confirmed"
+      },
+      {
+        "extension": "ALL",
+        "type": "cookie",
+        "type_label": "Cookie",
+        "runs": 6,
+        "operations": {
+          "S7a": 6,
+          "S7b": 0,
+          "S7c": 0,
+          "S7d": 0,
+          "S7": 0
+        },
+        "survived": 0,
+        "max_confidence": "confirmed"
+      },
+      {
+        "extension": "ALL",
+        "type": "cache_storage",
+        "type_label": "CacheStorage",
+        "runs": 6,
+        "operations": {
+          "S7a": 0,
+          "S7b": 0,
+          "S7c": 0,
+          "S7d": 6,
+          "S7": 0
+        },
+        "survived": 0,
+        "max_confidence": "confirmed"
+      },
+      {
+        "extension": "ALL",
+        "type": "service_worker",
+        "type_label": "Service worker registration",
+        "runs": 6,
+        "operations": {
+          "S7a": 0,
+          "S7b": 0,
+          "S7c": 6,
+          "S7d": 0,
+          "S7": 0
+        },
+        "survived": 0,
+        "max_confidence": "confirmed"
+      }
+    ],
+    "totals": {
+      "a_dom": 3,
+      "e_combined": 6,
+      "b_storage": 3
+    }
+  },
+  "evaluation": {
+    "runs": 6,
+    "runs_failed": 0,
+    "class_detection": {
+      "tp": 54,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    "per_extension": {
+      "a_dom": {
+        "tp": 6,
+        "fp": 0,
+        "fn": 0,
+        "runs": 3,
+        "expected": 6,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "e_combined": {
+        "tp": 42,
+        "fp": 0,
+        "fn": 0,
+        "runs": 6,
+        "expected": 42,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "b_storage": {
+        "tp": 6,
+        "fp": 0,
+        "fn": 0,
+        "runs": 3,
+        "expected": 6,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      }
+    },
+    "by_run": [
+      {
+        "run_label": "a_dom+e_combined-r1",
+        "extension": "a_dom+e_combined",
+        "writer": "a_dom",
+        "expected": [
+          "dom_node",
+          "injected_script"
+        ],
+        "detected": [
+          "dom_node",
+          "injected_script"
+        ],
+        "tp": [
+          "dom_node",
+          "injected_script"
+        ],
+        "fp": [],
+        "fn": []
+      },
+      {
+        "run_label": "a_dom+e_combined-r1",
+        "extension": "a_dom+e_combined",
+        "writer": "e_combined",
+        "expected": [
+          "cache_storage",
+          "cookie",
+          "dom_node",
+          "indexeddb",
+          "injected_script",
+          "local_storage",
+          "service_worker"
+        ],
+        "detected": [
+          "cache_storage",
+          "cookie",
+          "dom_node",
+          "indexeddb",
+          "injected_script",
+          "local_storage",
+          "service_worker"
+        ],
+        "tp": [
+          "cache_storage",
+          "cookie",
+          "dom_node",
+          "indexeddb",
+          "injected_script",
+          "local_storage",
+          "service_worker"
+        ],
+        "fp": [],
+        "fn": []
+      },
+      {
+        "run_label": "a_dom+e_combined-r2",
+        "extension": "a_dom+e_combined",
+        "writer": "a_dom",
+        "expected": [
+          "dom_node",
+          "injected_script"
+        ],
+        "detected": [
+          "dom_node",
+          "injected_script"
+        ],
+        "tp": [
+          "dom_node",
+          "injected_script"
+        ],
+        "fp": [],
+        "fn": []
+      },
+      {
+        "run_label": "a_dom+e_combined-r2",
+        "extension": "a_dom+e_combined",
+        "writer": "e_combined",
+        "expected": [
+          "cache_storage",
+          "cookie",
+          "dom_node",
+          "indexeddb",
+          "injected_script",
+          "local_storage",
+          "service_worker"
+        ],
+        "detected": [
+          "cache_storage",
+          "cookie",
+          "dom_node",
+          "indexeddb",
+          "injected_script",
+          "local_storage",
+          "service_worker"
+        ],
+        "tp": [
+          "cache_storage",
+          "cookie",
+          "dom_node",
+          "indexeddb",
+          "injected_script",
+          "local_storage",
+          "service_worker"
+        ],
+        "fp": [],
+        "fn": []
+      },
+      {
+        "run_label": "a_dom+e_combined-r3",
+        "extension": "a_dom+e_combined",
+        "writer": "a_dom",
+        "expected": [
+          "dom_node",
+          "injected_script"
+        ],
+        "detected": [
+          "dom_node",
+          "injected_script"
+        ],
+        "tp": [
+          "dom_node",
+          "injected_script"
+        ],
+        "fp": [],
+        "fn": []
+      },
+      {
+        "run_label": "a_dom+e_combined-r3",
+        "extension": "a_dom+e_combined",
+        "writer": "e_combined",
+        "expected": [
+          "cache_storage",
+          "cookie",
+          "dom_node",
+          "indexeddb",
+          "injected_script",
+          "local_storage",
+          "service_worker"
+        ],
+        "detected": [
+          "cache_storage",
+          "cookie",
+          "dom_node",
+          "indexeddb",
+          "injected_script",
+          "local_storage",
+          "service_worker"
+        ],
+        "tp": [
+          "cache_storage",
+          "cookie",
+          "dom_node",
+          "indexeddb",
+          "injected_script",
+          "local_storage",
+          "service_worker"
+        ],
+        "fp": [],
+        "fn": []
+      },
+      {
+        "run_label": "b_storage+e_combined-r1",
+        "extension": "b_storage+e_combined",
+        "writer": "b_storage",
+        "expected": [
+          "indexeddb",
+          "local_storage"
+        ],
+        "detected": [
+          "indexeddb",
+          "local_storage"
+        ],
+        "tp": [
+          "indexeddb",
+          "local_storage"
+        ],
+        "fp": [],
+        "fn": []
+      },
+      {
+        "run_label": "b_storage+e_combined-r1",
+        "extension": "b_storage+e_combined",
+        "writer": "e_combined",
+        "expected": [
+          "cache_storage",
+          "cookie",
+          "dom_node",
+          "indexeddb",
+          "injected_script",
+          "local_storage",
+          "service_worker"
+        ],
+        "detected": [
+          "cache_storage",
+          "cookie",
+          "dom_node",
+          "indexeddb",
+          "injected_script",
+          "local_storage",
+          "service_worker"
+        ],
+        "tp": [
+          "cache_storage",
+          "cookie",
+          "dom_node",
+          "indexeddb",
+          "injected_script",
+          "local_storage",
+          "service_worker"
+        ],
+        "fp": [],
+        "fn": []
+      },
+      {
+        "run_label": "b_storage+e_combined-r2",
+        "extension": "b_storage+e_combined",
+        "writer": "b_storage",
+        "expected": [
+          "indexeddb",
+          "local_storage"
+        ],
+        "detected": [
+          "indexeddb",
+          "local_storage"
+        ],
+        "tp": [
+          "indexeddb",
+          "local_storage"
+        ],
+        "fp": [],
+        "fn": []
+      },
+      {
+        "run_label": "b_storage+e_combined-r2",
+        "extension": "b_storage+e_combined",
+        "writer": "e_combined",
+        "expected": [
+          "cache_storage",
+          "cookie",
+          "dom_node",
+          "indexeddb",
+          "injected_script",
+          "local_storage",
+          "service_worker"
+        ],
+        "detected": [
+          "cache_storage",
+          "cookie",
+          "dom_node",
+          "indexeddb",
+          "injected_script",
+          "local_storage",
+          "service_worker"
+        ],
+        "tp": [
+          "cache_storage",
+          "cookie",
+          "dom_node",
+          "indexeddb",
+          "injected_script",
+          "local_storage",
+          "service_worker"
+        ],
+        "fp": [],
+        "fn": []
+      },
+      {
+        "run_label": "b_storage+e_combined-r3",
+        "extension": "b_storage+e_combined",
+        "writer": "b_storage",
+        "expected": [
+          "indexeddb",
+          "local_storage"
+        ],
+        "detected": [
+          "indexeddb",
+          "local_storage"
+        ],
+        "tp": [
+          "indexeddb",
+          "local_storage"
+        ],
+        "fp": [],
+        "fn": []
+      },
+      {
+        "run_label": "b_storage+e_combined-r3",
+        "extension": "b_storage+e_combined",
+        "writer": "e_combined",
+        "expected": [
+          "cache_storage",
+          "cookie",
+          "dom_node",
+          "indexeddb",
+          "injected_script",
+          "local_storage",
+          "service_worker"
+        ],
+        "detected": [
+          "cache_storage",
+          "cookie",
+          "dom_node",
+          "indexeddb",
+          "injected_script",
+          "local_storage",
+          "service_worker"
+        ],
+        "tp": [
+          "cache_storage",
+          "cookie",
+          "dom_node",
+          "indexeddb",
+          "injected_script",
+          "local_storage",
+          "service_worker"
+        ],
+        "fp": [],
+        "fn": []
+      }
+    ],
+    "confidence_counts": {
+      "confirmed": 81,
+      "probable": 0,
+      "possible": 0,
+      "unattributed": 0
+    },
+    "strong_residual_tracks": 81,
+    "canary_attributed_tracks": 81,
+    "oracle_supported_tracks": 81,
+    "canary_coverage": 1.0,
+    "control_strong_false_positives": 0,
+    "control_false_positive_details": [],
+    "live_orphan_runs": [
+      {
+        "run_label": "a_dom+e_combined-r1",
+        "extension": "a_dom+e_combined",
+        "global": "__VESTIGE_E__",
+        "delta": 4
+      },
+      {
+        "run_label": "a_dom+e_combined-r1",
+        "extension": "a_dom+e_combined",
+        "global": "__VESTIGE_A__",
+        "delta": 4
+      },
+      {
+        "run_label": "a_dom+e_combined-r2",
+        "extension": "a_dom+e_combined",
+        "global": "__VESTIGE_A__",
+        "delta": 5
+      },
+      {
+        "run_label": "a_dom+e_combined-r2",
+        "extension": "a_dom+e_combined",
+        "global": "__VESTIGE_E__",
+        "delta": 4
+      },
+      {
+        "run_label": "a_dom+e_combined-r3",
+        "extension": "a_dom+e_combined",
+        "global": "__VESTIGE_A__",
+        "delta": 5
+      },
+      {
+        "run_label": "a_dom+e_combined-r3",
+        "extension": "a_dom+e_combined",
+        "global": "__VESTIGE_E__",
+        "delta": 5
+      },
+      {
+        "run_label": "b_storage+e_combined-r1",
+        "extension": "b_storage+e_combined",
+        "global": "__VESTIGE_E__",
+        "delta": 4
+      },
+      {
+        "run_label": "b_storage+e_combined-r2",
+        "extension": "b_storage+e_combined",
+        "global": "__VESTIGE_E__",
+        "delta": 4
+      },
+      {
+        "run_label": "b_storage+e_combined-r3",
+        "extension": "b_storage+e_combined",
+        "global": "__VESTIGE_E__",
+        "delta": 4
+      }
+    ],
+    "live_orphan_run_count": 6,
+    "live_orphan_heartbeat_count": 9,
+    "reproducibility_jaccard": 1.0,
+    "attribution": {
+      "dual_runs": 6,
+      "strong_tracks": 81,
+      "unique_canary": 81,
+      "possible_tracks": 0,
+      "oracle_supported": 81,
+      "shared_class_tracks": 36,
+      "purity": 1.0,
+      "runs": [
+        {
+          "run_label": "a_dom+e_combined-r1",
+          "extension": "a_dom+e_combined",
+          "extensions": [
+            "a_dom",
+            "e_combined"
+          ],
+          "strong_tracks": 14,
+          "unique_canary": 14,
+          "possible_tracks": 0,
+          "oracle_supported": 14,
+          "shared_class_tracks": 8,
+          "by_extension": {
+            "e_combined": 11,
+            "a_dom": 3
+          }
+        },
+        {
+          "run_label": "a_dom+e_combined-r2",
+          "extension": "a_dom+e_combined",
+          "extensions": [
+            "a_dom",
+            "e_combined"
+          ],
+          "strong_tracks": 14,
+          "unique_canary": 14,
+          "possible_tracks": 0,
+          "oracle_supported": 14,
+          "shared_class_tracks": 8,
+          "by_extension": {
+            "e_combined": 11,
+            "a_dom": 3
+          }
+        },
+        {
+          "run_label": "a_dom+e_combined-r3",
+          "extension": "a_dom+e_combined",
+          "extensions": [
+            "a_dom",
+            "e_combined"
+          ],
+          "strong_tracks": 14,
+          "unique_canary": 14,
+          "possible_tracks": 0,
+          "oracle_supported": 14,
+          "shared_class_tracks": 8,
+          "by_extension": {
+            "e_combined": 11,
+            "a_dom": 3
+          }
+        },
+        {
+          "run_label": "b_storage+e_combined-r1",
+          "extension": "b_storage+e_combined",
+          "extensions": [
+            "b_storage",
+            "e_combined"
+          ],
+          "strong_tracks": 13,
+          "unique_canary": 13,
+          "possible_tracks": 0,
+          "oracle_supported": 13,
+          "shared_class_tracks": 4,
+          "by_extension": {
+            "b_storage": 2,
+            "e_combined": 11
+          }
+        },
+        {
+          "run_label": "b_storage+e_combined-r2",
+          "extension": "b_storage+e_combined",
+          "extensions": [
+            "b_storage",
+            "e_combined"
+          ],
+          "strong_tracks": 13,
+          "unique_canary": 13,
+          "possible_tracks": 0,
+          "oracle_supported": 13,
+          "shared_class_tracks": 4,
+          "by_extension": {
+            "b_storage": 2,
+            "e_combined": 11
+          }
+        },
+        {
+          "run_label": "b_storage+e_combined-r3",
+          "extension": "b_storage+e_combined",
+          "extensions": [
+            "b_storage",
+            "e_combined"
+          ],
+          "strong_tracks": 13,
+          "unique_canary": 13,
+          "possible_tracks": 0,
+          "oracle_supported": 13,
+          "shared_class_tracks": 4,
+          "by_extension": {
+            "e_combined": 11,
+            "b_storage": 2
+          }
+        }
+      ]
+    }
+  },
+  "attribution": {
+    "dual_runs": 6,
+    "strong_tracks": 81,
+    "unique_canary": 81,
+    "possible_tracks": 0,
+    "oracle_supported": 81,
+    "shared_class_tracks": 36,
+    "purity": 1.0,
+    "runs": [
+      {
+        "run_label": "a_dom+e_combined-r1",
+        "extension": "a_dom+e_combined",
+        "extensions": [
+          "a_dom",
+          "e_combined"
+        ],
+        "strong_tracks": 14,
+        "unique_canary": 14,
+        "possible_tracks": 0,
+        "oracle_supported": 14,
+        "shared_class_tracks": 8,
+        "by_extension": {
+          "e_combined": 11,
+          "a_dom": 3
+        }
+      },
+      {
+        "run_label": "a_dom+e_combined-r2",
+        "extension": "a_dom+e_combined",
+        "extensions": [
+          "a_dom",
+          "e_combined"
+        ],
+        "strong_tracks": 14,
+        "unique_canary": 14,
+        "possible_tracks": 0,
+        "oracle_supported": 14,
+        "shared_class_tracks": 8,
+        "by_extension": {
+          "e_combined": 11,
+          "a_dom": 3
+        }
+      },
+      {
+        "run_label": "a_dom+e_combined-r3",
+        "extension": "a_dom+e_combined",
+        "extensions": [
+          "a_dom",
+          "e_combined"
+        ],
+        "strong_tracks": 14,
+        "unique_canary": 14,
+        "possible_tracks": 0,
+        "oracle_supported": 14,
+        "shared_class_tracks": 8,
+        "by_extension": {
+          "e_combined": 11,
+          "a_dom": 3
+        }
+      },
+      {
+        "run_label": "b_storage+e_combined-r1",
+        "extension": "b_storage+e_combined",
+        "extensions": [
+          "b_storage",
+          "e_combined"
+        ],
+        "strong_tracks": 13,
+        "unique_canary": 13,
+        "possible_tracks": 0,
+        "oracle_supported": 13,
+        "shared_class_tracks": 4,
+        "by_extension": {
+          "b_storage": 2,
+          "e_combined": 11
+        }
+      },
+      {
+        "run_label": "b_storage+e_combined-r2",
+        "extension": "b_storage+e_combined",
+        "extensions": [
+          "b_storage",
+          "e_combined"
+        ],
+        "strong_tracks": 13,
+        "unique_canary": 13,
+        "possible_tracks": 0,
+        "oracle_supported": 13,
+        "shared_class_tracks": 4,
+        "by_extension": {
+          "b_storage": 2,
+          "e_combined": 11
+        }
+      },
+      {
+        "run_label": "b_storage+e_combined-r3",
+        "extension": "b_storage+e_combined",
+        "extensions": [
+          "b_storage",
+          "e_combined"
+        ],
+        "strong_tracks": 13,
+        "unique_canary": 13,
+        "possible_tracks": 0,
+        "oracle_supported": 13,
+        "shared_class_tracks": 4,
+        "by_extension": {
+          "e_combined": 11,
+          "b_storage": 2
+        }
+      }
+    ]
+  },
+  "novelty": {
+    "claim": "Canary-attributed, recovery-stage differential measurement of post-uninstall extension residual state, plus a selective-eviction ladder, live-orphan probe and dual-extension writer attribution.",
+    "not_claimed": "The existence of residual state (Chromium documents it), malware intent, or independence of the cumulative eviction operations.",
+    "mechanism": "Page-derived per-writer canaries + namespaced page-origin writes + control runs + S3-S7 recovery ladder with cumulative S7a-S7d selective operations + oracle-separated attribution + dual-extension collision runs."
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "manifest_version": 3,
+  "name": "Vestige D - service worker and CacheStorage",
+  "version": "1.0.0",
+  "description": "Controlled test extension: causes a site-served service worker to be registered and to cache a canary.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAmIwb0d0Gc+KcxA1gv9E8DL9UFDtWGn5P0mF4aPPLXH90KxLu43tN2ABfP88MIZHpVEecTjEWDkJsZG8TIU/z3gr72atPbOb8VpOL48UxTr8x7yc/Joyej9d3FeJ4f3Wp69emdAWYnaS4PI+hDt2cXNt5sWYbeOOeZ6Xr/EtBhY+xRIN98y9SWqL1OwgPB1ij9d2vHFJaXx0q3l5GT3Fzcei+8Q59r1W5kXFwc+l3fqujuM6+vgfW/7Ygg8/OnaaICRQ7N2qPU4LSw3D1cACjHeheFEMOzoWDCKv8FnEusNWUOgKJJtCWujRhTLYiaLKRqVWN+WSvTxoIZVh4K9obQQIDAQAB",
+  "permissions": ["storage", "cookies", "management"],
+  "host_permissions": ["http://127.0.0.1/*", "http://localhost/*"],
+  "background": {"service_worker": "background.js"},
+  "content_scripts": [
+    {
+      "matches": ["http://127.0.0.1/*", "http://localhost/*"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "manifest_version": 3,
+  "name": "Vestige A - DOM and live injected script",
+  "version": "1.0.0",
+  "description": "Controlled test extension: injects a page-world heartbeat that survives immediate extension removal.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA1ypw43AYZbNhCSoSNQ0LbMpPrVbHfeF7lNnk+e3t2Z3qyINqKdCHHSjPSjk9MHQgeo8veX1fow7mjGEtxpadGvMbcHwnafIq4VpWIOU+3Jx6CPplR64PPytxQAI7fzW5Mpz1cwL/6bXqPLdwnPd/ShmfspzjOIus3Rz9X+aanbQ/Fb2VmxSrJxtCrRMJVbxdjfYw2ErQH/H+KH7Cm0zyqB+Pn2goZep6K7U/DZSXuW7sEsuB/9gzLjPRmzt/dKVE+6KljyfNu1yOCsKBGR7nD4AF6XnUQzsMFTkAoM/1bUGEJ4tnkA/ZsqqbZ2wf7bwzuV8qs1lGH7sOI0733is+iQIDAQAB",
+  "permissions": ["storage", "cookies", "management"],
+  "host_permissions": ["http://127.0.0.1/*", "http://localhost/*"],
+  "background": {"service_worker": "background.js"},
+  "content_scripts": [
+    {
+      "matches": ["http://127.0.0.1/*", "http://localhost/*"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}

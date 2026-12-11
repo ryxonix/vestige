@@ -1,0 +1,17 @@
+{
+  "manifest_version": 3,
+  "name": "Vestige Control - no persistent writes",
+  "version": "1.0.0",
+  "description": "Controlled baseline extension: same permissions and oracle events, but no persistent page-origin writes.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA1QtWROvnt8RYbDDJ+GwpAfNZJAwt6TQnPd4CQxoY6Zhr/xu1QPxR52aewfMH4JWHv6g25jmdxDvo4oOb83YKx0VEllPLsaWy7pMSbW0Vf/0aL/edYg1K6NEW7xS4jGe+rsCeThbE5nkm3ncYpTp31qvytyxn6zIWISpEhj/r03wG/3YHMPy01kNGzfUchTcGTEj4W3lqb1pni3bnPA3oP2/4UHFTgyHGGuXv9Gy9IMp4u+o1VzM9j5yvLeWWpZ/p6Llk31NT4B5ASgpYAa5+oB7V91gv2Slz8STj5wpa95oKjxzGUv5PDRn8fbpz+sKNZtgVDLvIiKE1otrK76I2hQIDAQAB",
+  "permissions": ["storage", "cookies", "management"],
+  "host_permissions": ["http://127.0.0.1/*", "http://localhost/*"],
+  "background": {"service_worker": "background.js"},
+  "content_scripts": [
+    {
+      "matches": ["http://127.0.0.1/*", "http://localhost/*"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}

@@ -1,0 +1,1522 @@
+{
+  "batch_id": "20261211-134633",
+  "batch_path": "F:\\vestige\\data\\batches\\20261211-134633",
+  "meta": {
+    "batch_id": "20261211-134633",
+    "started_at": "2026-12-11T08:16:34.231129+00:00",
+    "finished_at": "2026-12-11T08:22:55.442540+00:00",
+    "status": "complete",
+    "extensions": [
+      "a_dom",
+      "b_storage",
+      "c_cookie",
+      "d_sw",
+      "e_combined",
+      "control"
+    ],
+    "pairs": [],
+    "repeats": 3,
+    "origin": "http://127.0.0.1:8765",
+    "runs": [
+      {
+        "run_label": "a_dom-r1",
+        "extension": "a_dom",
+        "repeat": 1,
+        "status": "ok",
+        "errors": [],
+        "classification": {
+          "strong": 3,
+          "possible": 0,
+          "unattributed": 1,
+          "residual": 3
+        },
+        "liveness": {
+          "__VESTIGE_A__": {
+            "ticks_before": 6,
+            "ticks_after": 10,
+            "delta": 4,
+            "alive_after_uninstall": true,
+            "last_tick_at": 1796977003132
+          }
+        }
+      },
+      {
+        "run_label": "a_dom-r2",
+        "extension": "a_dom",
+        "repeat": 2,
+        "status": "ok",
+        "errors": [],
+        "classification": {
+          "strong": 3,
+          "possible": 0,
+          "unattributed": 1,
+          "residual": 3
+        },
+        "liveness": {
+          "__VESTIGE_A__": {
+            "ticks_before": 5,
+            "ticks_after": 10,
+            "delta": 5,
+            "alive_after_uninstall": true,
+            "last_tick_at": 1796977023322
+          }
+        }
+      },
+      {
+        "run_label": "a_dom-r3",
+        "extension": "a_dom",
+        "repeat": 3,
+        "status": "ok",
+        "errors": [],
+        "classification": {
+          "strong": 3,
+          "possible": 0,
+          "unattributed": 1,
+          "residual": 3
+        },
+        "liveness": {
+          "__VESTIGE_A__": {
+            "ticks_before": 5,
+            "ticks_after": 10,
+            "delta": 5,
+            "alive_after_uninstall": true,
+            "last_tick_at": 1796977045227
+          }
+        }
+      },
+      {
+        "run_label": "b_storage-r1",
+        "extension": "b_storage",
+        "repeat": 1,
+        "status": "ok",
+        "errors": [],
+        "classification": {
+          "strong": 2,
+          "possible": 0,
+          "unattributed": 1,
+          "residual": 2
+        },
+        "liveness": {}
+      },
+      {
+        "run_label": "b_storage-r2",
+        "extension": "b_storage",
+        "repeat": 2,
+        "status": "ok",
+        "errors": [],
+        "classification": {
+          "strong": 2,
+          "possible": 0,
+          "unattributed": 1,
+          "residual": 2
+        },
+        "liveness": {}
+      },
+      {
+        "run_label": "b_storage-r3",
+        "extension": "b_storage",
+        "repeat": 3,
+        "status": "ok",
+        "errors": [],
+        "classification": {
+          "strong": 2,
+          "possible": 0,
+          "unattributed": 1,
+          "residual": 2
+        },
+        "liveness": {}
+      },
+      {
+        "run_label": "c_cookie-r1",
+        "extension": "c_cookie",
+        "repeat": 1,
+        "status": "ok",
+        "errors": [],
+        "classification": {
+          "strong": 2,
+          "possible": 0,
+          "unattributed": 1,
+          "residual": 2
+        },
+        "liveness": {}
+      },
+      {
+        "run_label": "c_cookie-r2",
+        "extension": "c_cookie",
+        "repeat": 2,
+        "status": "ok",
+        "errors": [],
+        "classification": {
+          "strong": 2,
+          "possible": 0,
+          "unattributed": 1,
+          "residual": 2
+        },
+        "liveness": {}
+      },
+      {
+        "run_label": "c_cookie-r3",
+        "extension": "c_cookie",
+        "repeat": 3,
+        "status": "ok",
+        "errors": [],
+        "classification": {
+          "strong": 2,
+          "possible": 0,
+          "unattributed": 1,
+          "residual": 2
+        },
+        "liveness": {}
+      },
+      {
+        "run_label": "d_sw-r1",
+        "extension": "d_sw",
+        "repeat": 1,
+        "status": "ok",
+        "errors": [],
+        "classification": {
+          "strong": 4,
+          "possible": 0,
+          "unattributed": 1,
+          "residual": 4
+        },
+        "liveness": {}
+      },
+      {
+        "run_label": "d_sw-r2",
+        "extension": "d_sw",
+        "repeat": 2,
+        "status": "ok",
+        "errors": [],
+        "classification": {
+          "strong": 4,
+          "possible": 0,
+          "unattributed": 1,
+          "residual": 4
+        },
+        "liveness": {}
+      },
+      {
+        "run_label": "d_sw-r3",
+        "extension": "d_sw",
+        "repeat": 3,
+        "status": "ok",
+        "errors": [],
+        "classification": {
+          "strong": 4,
+          "possible": 0,
+          "unattributed": 1,
+          "residual": 4
+        },
+        "liveness": {}
+      },
+      {
+        "run_label": "e_combined-r1",
+        "extension": "e_combined",
+        "repeat": 1,
+        "status": "ok",
+        "errors": [],
+        "classification": {
+          "strong": 11,
+          "possible": 0,
+          "unattributed": 1,
+          "residual": 11
+        },
+        "liveness": {
+          "__VESTIGE_E__": {
+            "ticks_before": 7,
+            "ticks_after": 11,
+            "delta": 4,
+            "alive_after_uninstall": true,
+            "last_tick_at": 1796977242865
+          }
+        }
+      },
+      {
+        "run_label": "e_combined-r2",
+        "extension": "e_combined",
+        "repeat": 2,
+        "status": "ok",
+        "errors": [],
+        "classification": {
+          "strong": 11,
+          "possible": 0,
+          "unattributed": 1,
+          "residual": 11
+        },
+        "liveness": {
+          "__VESTIGE_E__": {
+            "ticks_before": 8,
+            "ticks_after": 13,
+            "delta": 5,
+            "alive_after_uninstall": true,
+            "last_tick_at": 1796977266258
+          }
+        }
+      },
+      {
+        "run_label": "e_combined-r3",
+        "extension": "e_combined",
+        "repeat": 3,
+        "status": "ok",
+        "errors": [],
+        "classification": {
+          "strong": 11,
+          "possible": 0,
+          "unattributed": 1,
+          "residual": 11
+        },
+        "liveness": {
+          "__VESTIGE_E__": {
+            "ticks_before": 6,
+            "ticks_after": 10,
+            "delta": 4,
+            "alive_after_uninstall": true,
+            "last_tick_at": 1796977299712
+          }
+        }
+      },
+      {
+        "run_label": "control-r1",
+        "extension": "control",
+        "repeat": 1,
+        "status": "ok",
+        "errors": [],
+        "classification": {
+          "strong": 0,
+          "possible": 0,
+          "unattributed": 1,
+          "residual": 0
+        },
+        "liveness": {}
+      },
+      {
+        "run_label": "control-r2",
+        "extension": "control",
+        "repeat": 2,
+        "status": "ok",
+        "errors": [],
+        "classification": {
+          "strong": 0,
+          "possible": 0,
+          "unattributed": 1,
+          "residual": 0
+        },
+        "liveness": {}
+      },
+      {
+        "run_label": "control-r3",
+        "extension": "control",
+        "repeat": 3,
+        "status": "ok",
+        "errors": [],
+        "classification": {
+          "strong": 0,
+          "possible": 0,
+          "unattributed": 1,
+          "residual": 0
+        },
+        "liveness": {}
+      }
+    ]
+  },
+  "matrix": {
+    "min_confidence": "probable",
+    "post_removal_stages": [
+      "S3",
+      "S4",
+      "S5",
+      "S6",
+      "S7a",
+      "S7b",
+      "S7c",
+      "S7d",
+      "S7"
+    ],
+    "rows": [
+      {
+        "extension": "a_dom",
+        "type": "dom_node",
+        "type_label": "Injected DOM node",
+        "stages": {
+          "S3": 3,
+          "S4": 0,
+          "S5": 0,
+          "S6": 0,
+          "S7a": 0,
+          "S7b": 0,
+          "S7c": 0,
+          "S7d": 0,
+          "S7": 0
+        },
+        "runs": 3,
+        "max_confidence": "confirmed"
+      },
+      {
+        "extension": "d_sw",
+        "type": "dom_node",
+        "type_label": "Injected DOM node",
+        "stages": {
+          "S3": 3,
+          "S4": 0,
+          "S5": 0,
+          "S6": 0,
+          "S7a": 0,
+          "S7b": 0,
+          "S7c": 0,
+          "S7d": 0,
+          "S7": 0
+        },
+        "runs": 3,
+        "max_confidence": "probable"
+      },
+      {
+        "extension": "e_combined",
+        "type": "dom_node",
+        "type_label": "Injected DOM node",
+        "stages": {
+          "S3": 3,
+          "S4": 0,
+          "S5": 0,
+          "S6": 0,
+          "S7a": 0,
+          "S7b": 0,
+          "S7c": 0,
+          "S7d": 0,
+          "S7": 0
+        },
+        "runs": 3,
+        "max_confidence": "confirmed"
+      },
+      {
+        "extension": "a_dom",
+        "type": "injected_script",
+        "type_label": "Live injected script/global",
+        "stages": {
+          "S3": 3,
+          "S4": 0,
+          "S5": 0,
+          "S6": 0,
+          "S7a": 0,
+          "S7b": 0,
+          "S7c": 0,
+          "S7d": 0,
+          "S7": 0
+        },
+        "runs": 3,
+        "max_confidence": "confirmed"
+      },
+      {
+        "extension": "e_combined",
+        "type": "injected_script",
+        "type_label": "Live injected script/global",
+        "stages": {
+          "S3": 3,
+          "S4": 0,
+          "S5": 0,
+          "S6": 0,
+          "S7a": 0,
+          "S7b": 0,
+          "S7c": 0,
+          "S7d": 0,
+          "S7": 0
+        },
+        "runs": 3,
+        "max_confidence": "confirmed"
+      },
+      {
+        "extension": "b_storage",
+        "type": "local_storage",
+        "type_label": "localStorage",
+        "stages": {
+          "S3": 3,
+          "S4": 3,
+          "S5": 3,
+          "S6": 3,
+          "S7a": 3,
+          "S7b": 0,
+          "S7c": 0,
+          "S7d": 0,
+          "S7": 0
+        },
+        "runs": 3,
+        "max_confidence": "confirmed"
+      },
+      {
+        "extension": "e_combined",
+        "type": "local_storage",
+        "type_label": "localStorage",
+        "stages": {
+          "S3": 3,
+          "S4": 3,
+          "S5": 3,
+          "S6": 3,
+          "S7a": 3,
+          "S7b": 0,
+          "S7c": 0,
+          "S7d": 0,
+          "S7": 0
+        },
+        "runs": 3,
+        "max_confidence": "confirmed"
+      },
+      {
+        "extension": "b_storage",
+        "type": "indexeddb",
+        "type_label": "IndexedDB",
+        "stages": {
+          "S3": 3,
+          "S4": 3,
+          "S5": 3,
+          "S6": 3,
+          "S7a": 3,
+          "S7b": 0,
+          "S7c": 0,
+          "S7d": 0,
+          "S7": 0
+        },
+        "runs": 3,
+        "max_confidence": "confirmed"
+      },
+      {
+        "extension": "e_combined",
+        "type": "indexeddb",
+        "type_label": "IndexedDB",
+        "stages": {
+          "S3": 3,
+          "S4": 3,
+          "S5": 3,
+          "S6": 3,
+          "S7a": 3,
+          "S7b": 0,
+          "S7c": 0,
+          "S7d": 0,
+          "S7": 0
+        },
+        "runs": 3,
+        "max_confidence": "confirmed"
+      },
+      {
+        "extension": "c_cookie",
+        "type": "cookie",
+        "type_label": "Cookie",
+        "stages": {
+          "S3": 3,
+          "S4": 3,
+          "S5": 3,
+          "S6": 3,
+          "S7a": 0,
+          "S7b": 0,
+          "S7c": 0,
+          "S7d": 0,
+          "S7": 0
+        },
+        "runs": 3,
+        "max_confidence": "confirmed"
+      },
+      {
+        "extension": "e_combined",
+        "type": "cookie",
+        "type_label": "Cookie",
+        "stages": {
+          "S3": 3,
+          "S4": 3,
+          "S5": 3,
+          "S6": 3,
+          "S7a": 0,
+          "S7b": 0,
+          "S7c": 0,
+          "S7d": 0,
+          "S7": 0
+        },
+        "runs": 3,
+        "max_confidence": "confirmed"
+      },
+      {
+        "extension": "d_sw",
+        "type": "cache_storage",
+        "type_label": "CacheStorage",
+        "stages": {
+          "S3": 3,
+          "S4": 3,
+          "S5": 3,
+          "S6": 3,
+          "S7a": 3,
+          "S7b": 3,
+          "S7c": 3,
+          "S7d": 0,
+          "S7": 0
+        },
+        "runs": 3,
+        "max_confidence": "confirmed"
+      },
+      {
+        "extension": "e_combined",
+        "type": "cache_storage",
+        "type_label": "CacheStorage",
+        "stages": {
+          "S3": 3,
+          "S4": 3,
+          "S5": 3,
+          "S6": 3,
+          "S7a": 3,
+          "S7b": 3,
+          "S7c": 3,
+          "S7d": 0,
+          "S7": 0
+        },
+        "runs": 3,
+        "max_confidence": "confirmed"
+      },
+      {
+        "extension": "d_sw",
+        "type": "service_worker",
+        "type_label": "Service worker registration",
+        "stages": {
+          "S3": 3,
+          "S4": 3,
+          "S5": 3,
+          "S6": 3,
+          "S7a": 3,
+          "S7b": 3,
+          "S7c": 0,
+          "S7d": 0,
+          "S7": 0
+        },
+        "runs": 3,
+        "max_confidence": "confirmed"
+      },
+      {
+        "extension": "e_combined",
+        "type": "service_worker",
+        "type_label": "Service worker registration",
+        "stages": {
+          "S3": 3,
+          "S4": 3,
+          "S5": 3,
+          "S6": 3,
+          "S7a": 3,
+          "S7b": 3,
+          "S7c": 0,
+          "S7d": 0,
+          "S7": 0
+        },
+        "runs": 3,
+        "max_confidence": "confirmed"
+      }
+    ],
+    "combined": [
+      {
+        "extension": "ALL",
+        "type": "dom_node",
+        "type_label": "Injected DOM node",
+        "stages": {
+          "S3": 9,
+          "S4": 0,
+          "S5": 0,
+          "S6": 0,
+          "S7a": 0,
+          "S7b": 0,
+          "S7c": 0,
+          "S7d": 0,
+          "S7": 0
+        },
+        "runs": 18,
+        "max_confidence": "confirmed"
+      },
+      {
+        "extension": "ALL",
+        "type": "injected_script",
+        "type_label": "Live injected script/global",
+        "stages": {
+          "S3": 6,
+          "S4": 0,
+          "S5": 0,
+          "S6": 0,
+          "S7a": 0,
+          "S7b": 0,
+          "S7c": 0,
+          "S7d": 0,
+          "S7": 0
+        },
+        "runs": 18,
+        "max_confidence": "confirmed"
+      },
+      {
+        "extension": "ALL",
+        "type": "local_storage",
+        "type_label": "localStorage",
+        "stages": {
+          "S3": 6,
+          "S4": 6,
+          "S5": 6,
+          "S6": 6,
+          "S7a": 6,
+          "S7b": 0,
+          "S7c": 0,
+          "S7d": 0,
+          "S7": 0
+        },
+        "runs": 18,
+        "max_confidence": "confirmed"
+      },
+      {
+        "extension": "ALL",
+        "type": "indexeddb",
+        "type_label": "IndexedDB",
+        "stages": {
+          "S3": 6,
+          "S4": 6,
+          "S5": 6,
+          "S6": 6,
+          "S7a": 6,
+          "S7b": 0,
+          "S7c": 0,
+          "S7d": 0,
+          "S7": 0
+        },
+        "runs": 18,
+        "max_confidence": "confirmed"
+      },
+      {
+        "extension": "ALL",
+        "type": "cookie",
+        "type_label": "Cookie",
+        "stages": {
+          "S3": 6,
+          "S4": 6,
+          "S5": 6,
+          "S6": 6,
+          "S7a": 0,
+          "S7b": 0,
+          "S7c": 0,
+          "S7d": 0,
+          "S7": 0
+        },
+        "runs": 18,
+        "max_confidence": "confirmed"
+      },
+      {
+        "extension": "ALL",
+        "type": "cache_storage",
+        "type_label": "CacheStorage",
+        "stages": {
+          "S3": 6,
+          "S4": 6,
+          "S5": 6,
+          "S6": 6,
+          "S7a": 6,
+          "S7b": 6,
+          "S7c": 6,
+          "S7d": 0,
+          "S7": 0
+        },
+        "runs": 18,
+        "max_confidence": "confirmed"
+      },
+      {
+        "extension": "ALL",
+        "type": "service_worker",
+        "type_label": "Service worker registration",
+        "stages": {
+          "S3": 6,
+          "S4": 6,
+          "S5": 6,
+          "S6": 6,
+          "S7a": 6,
+          "S7b": 6,
+          "S7c": 0,
+          "S7d": 0,
+          "S7": 0
+        },
+        "runs": 18,
+        "max_confidence": "confirmed"
+      }
+    ],
+    "totals": {
+      "a_dom": 3,
+      "b_storage": 3,
+      "c_cookie": 3,
+      "control": 3,
+      "d_sw": 3,
+      "e_combined": 3
+    }
+  },
+  "eviction_matrix": {
+    "stages": [
+      "S7a",
+      "S7b",
+      "S7c",
+      "S7d",
+      "S7"
+    ],
+    "labels": {
+      "S7a": "cookies only",
+      "S7b": "localStorage + IndexedDB",
+      "S7c": "service-worker unregister",
+      "S7d": "CacheStorage only",
+      "S7": "all remaining site data"
+    },
+    "rows": [
+      {
+        "extension": "b_storage",
+        "type": "local_storage",
+        "type_label": "localStorage",
+        "runs": 3,
+        "extension_runs": 3,
+        "operations": {
+          "S7a": 0,
+          "S7b": 3,
+          "S7c": 0,
+          "S7d": 0,
+          "S7": 0
+        },
+        "survived": 0,
+        "max_confidence": "confirmed"
+      },
+      {
+        "extension": "e_combined",
+        "type": "local_storage",
+        "type_label": "localStorage",
+        "runs": 3,
+        "extension_runs": 3,
+        "operations": {
+          "S7a": 0,
+          "S7b": 3,
+          "S7c": 0,
+          "S7d": 0,
+          "S7": 0
+        },
+        "survived": 0,
+        "max_confidence": "confirmed"
+      },
+      {
+        "extension": "b_storage",
+        "type": "indexeddb",
+        "type_label": "IndexedDB",
+        "runs": 3,
+        "extension_runs": 3,
+        "operations": {
+          "S7a": 0,
+          "S7b": 3,
+          "S7c": 0,
+          "S7d": 0,
+          "S7": 0
+        },
+        "survived": 0,
+        "max_confidence": "confirmed"
+      },
+      {
+        "extension": "e_combined",
+        "type": "indexeddb",
+        "type_label": "IndexedDB",
+        "runs": 3,
+        "extension_runs": 3,
+        "operations": {
+          "S7a": 0,
+          "S7b": 3,
+          "S7c": 0,
+          "S7d": 0,
+          "S7": 0
+        },
+        "survived": 0,
+        "max_confidence": "confirmed"
+      },
+      {
+        "extension": "c_cookie",
+        "type": "cookie",
+        "type_label": "Cookie",
+        "runs": 3,
+        "extension_runs": 3,
+        "operations": {
+          "S7a": 3,
+          "S7b": 0,
+          "S7c": 0,
+          "S7d": 0,
+          "S7": 0
+        },
+        "survived": 0,
+        "max_confidence": "confirmed"
+      },
+      {
+        "extension": "e_combined",
+        "type": "cookie",
+        "type_label": "Cookie",
+        "runs": 3,
+        "extension_runs": 3,
+        "operations": {
+          "S7a": 3,
+          "S7b": 0,
+          "S7c": 0,
+          "S7d": 0,
+          "S7": 0
+        },
+        "survived": 0,
+        "max_confidence": "confirmed"
+      },
+      {
+        "extension": "d_sw",
+        "type": "cache_storage",
+        "type_label": "CacheStorage",
+        "runs": 3,
+        "extension_runs": 3,
+        "operations": {
+          "S7a": 0,
+          "S7b": 0,
+          "S7c": 0,
+          "S7d": 3,
+          "S7": 0
+        },
+        "survived": 0,
+        "max_confidence": "confirmed"
+      },
+      {
+        "extension": "e_combined",
+        "type": "cache_storage",
+        "type_label": "CacheStorage",
+        "runs": 3,
+        "extension_runs": 3,
+        "operations": {
+          "S7a": 0,
+          "S7b": 0,
+          "S7c": 0,
+          "S7d": 3,
+          "S7": 0
+        },
+        "survived": 0,
+        "max_confidence": "confirmed"
+      },
+      {
+        "extension": "d_sw",
+        "type": "service_worker",
+        "type_label": "Service worker registration",
+        "runs": 3,
+        "extension_runs": 3,
+        "operations": {
+          "S7a": 0,
+          "S7b": 0,
+          "S7c": 3,
+          "S7d": 0,
+          "S7": 0
+        },
+        "survived": 0,
+        "max_confidence": "confirmed"
+      },
+      {
+        "extension": "e_combined",
+        "type": "service_worker",
+        "type_label": "Service worker registration",
+        "runs": 3,
+        "extension_runs": 3,
+        "operations": {
+          "S7a": 0,
+          "S7b": 0,
+          "S7c": 3,
+          "S7d": 0,
+          "S7": 0
+        },
+        "survived": 0,
+        "max_confidence": "confirmed"
+      }
+    ],
+    "combined": [
+      {
+        "extension": "ALL",
+        "type": "local_storage",
+        "type_label": "localStorage",
+        "runs": 6,
+        "operations": {
+          "S7a": 0,
+          "S7b": 6,
+          "S7c": 0,
+          "S7d": 0,
+          "S7": 0
+        },
+        "survived": 0,
+        "max_confidence": "confirmed"
+      },
+      {
+        "extension": "ALL",
+        "type": "indexeddb",
+        "type_label": "IndexedDB",
+        "runs": 6,
+        "operations": {
+          "S7a": 0,
+          "S7b": 6,
+          "S7c": 0,
+          "S7d": 0,
+          "S7": 0
+        },
+        "survived": 0,
+        "max_confidence": "confirmed"
+      },
+      {
+        "extension": "ALL",
+        "type": "cookie",
+        "type_label": "Cookie",
+        "runs": 6,
+        "operations": {
+          "S7a": 6,
+          "S7b": 0,
+          "S7c": 0,
+          "S7d": 0,
+          "S7": 0
+        },
+        "survived": 0,
+        "max_confidence": "confirmed"
+      },
+      {
+        "extension": "ALL",
+        "type": "cache_storage",
+        "type_label": "CacheStorage",
+        "runs": 6,
+        "operations": {
+          "S7a": 0,
+          "S7b": 0,
+          "S7c": 0,
+          "S7d": 6,
+          "S7": 0
+        },
+        "survived": 0,
+        "max_confidence": "confirmed"
+      },
+      {
+        "extension": "ALL",
+        "type": "service_worker",
+        "type_label": "Service worker registration",
+        "runs": 6,
+        "operations": {
+          "S7a": 0,
+          "S7b": 0,
+          "S7c": 6,
+          "S7d": 0,
+          "S7": 0
+        },
+        "survived": 0,
+        "max_confidence": "confirmed"
+      }
+    ],
+    "totals": {
+      "a_dom": 3,
+      "b_storage": 3,
+      "c_cookie": 3,
+      "control": 3,
+      "d_sw": 3,
+      "e_combined": 3
+    }
+  },
+  "evaluation": {
+    "runs": 18,
+    "runs_failed": 0,
+    "class_detection": {
+      "tp": 45,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    "per_extension": {
+      "a_dom": {
+        "tp": 6,
+        "fp": 0,
+        "fn": 0,
+        "runs": 3,
+        "expected": 6,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "b_storage": {
+        "tp": 6,
+        "fp": 0,
+        "fn": 0,
+        "runs": 3,
+        "expected": 6,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "c_cookie": {
+        "tp": 3,
+        "fp": 0,
+        "fn": 0,
+        "runs": 3,
+        "expected": 3,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "control": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "runs": 3,
+        "expected": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      "d_sw": {
+        "tp": 9,
+        "fp": 0,
+        "fn": 0,
+        "runs": 3,
+        "expected": 9,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "e_combined": {
+        "tp": 21,
+        "fp": 0,
+        "fn": 0,
+        "runs": 3,
+        "expected": 21,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      }
+    },
+    "by_run": [
+      {
+        "run_label": "a_dom-r1",
+        "extension": "a_dom",
+        "writer": "a_dom",
+        "expected": [
+          "dom_node",
+          "injected_script"
+        ],
+        "detected": [
+          "dom_node",
+          "injected_script"
+        ],
+        "tp": [
+          "dom_node",
+          "injected_script"
+        ],
+        "fp": [],
+        "fn": []
+      },
+      {
+        "run_label": "a_dom-r2",
+        "extension": "a_dom",
+        "writer": "a_dom",
+        "expected": [
+          "dom_node",
+          "injected_script"
+        ],
+        "detected": [
+          "dom_node",
+          "injected_script"
+        ],
+        "tp": [
+          "dom_node",
+          "injected_script"
+        ],
+        "fp": [],
+        "fn": []
+      },
+      {
+        "run_label": "a_dom-r3",
+        "extension": "a_dom",
+        "writer": "a_dom",
+        "expected": [
+          "dom_node",
+          "injected_script"
+        ],
+        "detected": [
+          "dom_node",
+          "injected_script"
+        ],
+        "tp": [
+          "dom_node",
+          "injected_script"
+        ],
+        "fp": [],
+        "fn": []
+      },
+      {
+        "run_label": "b_storage-r1",
+        "extension": "b_storage",
+        "writer": "b_storage",
+        "expected": [
+          "indexeddb",
+          "local_storage"
+        ],
+        "detected": [
+          "indexeddb",
+          "local_storage"
+        ],
+        "tp": [
+          "indexeddb",
+          "local_storage"
+        ],
+        "fp": [],
+        "fn": []
+      },
+      {
+        "run_label": "b_storage-r2",
+        "extension": "b_storage",
+        "writer": "b_storage",
+        "expected": [
+          "indexeddb",
+          "local_storage"
+        ],
+        "detected": [
+          "indexeddb",
+          "local_storage"
+        ],
+        "tp": [
+          "indexeddb",
+          "local_storage"
+        ],
+        "fp": [],
+        "fn": []
+      },
+      {
+        "run_label": "b_storage-r3",
+        "extension": "b_storage",
+        "writer": "b_storage",
+        "expected": [
+          "indexeddb",
+          "local_storage"
+        ],
+        "detected": [
+          "indexeddb",
+          "local_storage"
+        ],
+        "tp": [
+          "indexeddb",
+          "local_storage"
+        ],
+        "fp": [],
+        "fn": []
+      },
+      {
+        "run_label": "c_cookie-r1",
+        "extension": "c_cookie",
+        "writer": "c_cookie",
+        "expected": [
+          "cookie"
+        ],
+        "detected": [
+          "cookie"
+        ],
+        "tp": [
+          "cookie"
+        ],
+        "fp": [],
+        "fn": []
+      },
+      {
+        "run_label": "c_cookie-r2",
+        "extension": "c_cookie",
+        "writer": "c_cookie",
+        "expected": [
+          "cookie"
+        ],
+        "detected": [
+          "cookie"
+        ],
+        "tp": [
+          "cookie"
+        ],
+        "fp": [],
+        "fn": []
+      },
+      {
+        "run_label": "c_cookie-r3",
+        "extension": "c_cookie",
+        "writer": "c_cookie",
+        "expected": [
+          "cookie"
+        ],
+        "detected": [
+          "cookie"
+        ],
+        "tp": [
+          "cookie"
+        ],
+        "fp": [],
+        "fn": []
+      },
+      {
+        "run_label": "control-r1",
+        "extension": "control",
+        "writer": "control",
+        "expected": [],
+        "detected": [],
+        "tp": [],
+        "fp": [],
+        "fn": []
+      },
+      {
+        "run_label": "control-r2",
+        "extension": "control",
+        "writer": "control",
+        "expected": [],
+        "detected": [],
+        "tp": [],
+        "fp": [],
+        "fn": []
+      },
+      {
+        "run_label": "control-r3",
+        "extension": "control",
+        "writer": "control",
+        "expected": [],
+        "detected": [],
+        "tp": [],
+        "fp": [],
+        "fn": []
+      },
+      {
+        "run_label": "d_sw-r1",
+        "extension": "d_sw",
+        "writer": "d_sw",
+        "expected": [
+          "cache_storage",
+          "dom_node",
+          "service_worker"
+        ],
+        "detected": [
+          "cache_storage",
+          "dom_node",
+          "service_worker"
+        ],
+        "tp": [
+          "cache_storage",
+          "dom_node",
+          "service_worker"
+        ],
+        "fp": [],
+        "fn": []
+      },
+      {
+        "run_label": "d_sw-r2",
+        "extension": "d_sw",
+        "writer": "d_sw",
+        "expected": [
+          "cache_storage",
+          "dom_node",
+          "service_worker"
+        ],
+        "detected": [
+          "cache_storage",
+          "dom_node",
+          "service_worker"
+        ],
+        "tp": [
+          "cache_storage",
+          "dom_node",
+          "service_worker"
+        ],
+        "fp": [],
+        "fn": []
+      },
+      {
+        "run_label": "d_sw-r3",
+        "extension": "d_sw",
+        "writer": "d_sw",
+        "expected": [
+          "cache_storage",
+          "dom_node",
+          "service_worker"
+        ],
+        "detected": [
+          "cache_storage",
+          "dom_node",
+          "service_worker"
+        ],
+        "tp": [
+          "cache_storage",
+          "dom_node",
+          "service_worker"
+        ],
+        "fp": [],
+        "fn": []
+      },
+      {
+        "run_label": "e_combined-r1",
+        "extension": "e_combined",
+        "writer": "e_combined",
+        "expected": [
+          "cache_storage",
+          "cookie",
+          "dom_node",
+          "indexeddb",
+          "injected_script",
+          "local_storage",
+          "service_worker"
+        ],
+        "detected": [
+          "cache_storage",
+          "cookie",
+          "dom_node",
+          "indexeddb",
+          "injected_script",
+          "local_storage",
+          "service_worker"
+        ],
+        "tp": [
+          "cache_storage",
+          "cookie",
+          "dom_node",
+          "indexeddb",
+          "injected_script",
+          "local_storage",
+          "service_worker"
+        ],
+        "fp": [],
+        "fn": []
+      },
+      {
+        "run_label": "e_combined-r2",
+        "extension": "e_combined",
+        "writer": "e_combined",
+        "expected": [
+          "cache_storage",
+          "cookie",
+          "dom_node",
+          "indexeddb",
+          "injected_script",
+          "local_storage",
+          "service_worker"
+        ],
+        "detected": [
+          "cache_storage",
+          "cookie",
+          "dom_node",
+          "indexeddb",
+          "injected_script",
+          "local_storage",
+          "service_worker"
+        ],
+        "tp": [
+          "cache_storage",
+          "cookie",
+          "dom_node",
+          "indexeddb",
+          "injected_script",
+          "local_storage",
+          "service_worker"
+        ],
+        "fp": [],
+        "fn": []
+      },
+      {
+        "run_label": "e_combined-r3",
+        "extension": "e_combined",
+        "writer": "e_combined",
+        "expected": [
+          "cache_storage",
+          "cookie",
+          "dom_node",
+          "indexeddb",
+          "injected_script",
+          "local_storage",
+          "service_worker"
+        ],
+        "detected": [
+          "cache_storage",
+          "cookie",
+          "dom_node",
+          "indexeddb",
+          "injected_script",
+          "local_storage",
+          "service_worker"
+        ],
+        "tp": [
+          "cache_storage",
+          "cookie",
+          "dom_node",
+          "indexeddb",
+          "injected_script",
+          "local_storage",
+          "service_worker"
+        ],
+        "fp": [],
+        "fn": []
+      }
+    ],
+    "confidence_counts": {
+      "confirmed": 60,
+      "probable": 6,
+      "possible": 0,
+      "unattributed": 0
+    },
+    "strong_residual_tracks": 66,
+    "canary_attributed_tracks": 66,
+    "oracle_supported_tracks": 60,
+    "canary_coverage": 1.0,
+    "control_strong_false_positives": 0,
+    "control_false_positive_details": [],
+    "live_orphan_runs": [
+      {
+        "run_label": "a_dom-r1",
+        "extension": "a_dom",
+        "global": "__VESTIGE_A__",
+        "delta": 4
+      },
+      {
+        "run_label": "a_dom-r2",
+        "extension": "a_dom",
+        "global": "__VESTIGE_A__",
+        "delta": 5
+      },
+      {
+        "run_label": "a_dom-r3",
+        "extension": "a_dom",
+        "global": "__VESTIGE_A__",
+        "delta": 5
+      },
+      {
+        "run_label": "e_combined-r1",
+        "extension": "e_combined",
+        "global": "__VESTIGE_E__",
+        "delta": 4
+      },
+      {
+        "run_label": "e_combined-r2",
+        "extension": "e_combined",
+        "global": "__VESTIGE_E__",
+        "delta": 5
+      },
+      {
+        "run_label": "e_combined-r3",
+        "extension": "e_combined",
+        "global": "__VESTIGE_E__",
+        "delta": 4
+      }
+    ],
+    "live_orphan_run_count": 6,
+    "live_orphan_heartbeat_count": 6,
+    "reproducibility_jaccard": 1.0,
+    "attribution": {
+      "dual_runs": 0,
+      "strong_tracks": 0,
+      "unique_canary": 0,
+      "possible_tracks": 0,
+      "oracle_supported": 0,
+      "shared_class_tracks": 0,
+      "purity": null,
+      "runs": []
+    }
+  },
+  "attribution": {
+    "dual_runs": 0,
+    "strong_tracks": 0,
+    "unique_canary": 0,
+    "possible_tracks": 0,
+    "oracle_supported": 0,
+    "shared_class_tracks": 0,
+    "purity": null,
+    "runs": []
+  },
+  "novelty": {
+    "claim": "Canary-attributed, recovery-stage differential measurement of post-uninstall extension residual state, plus a selective-eviction ladder, live-orphan probe and dual-extension writer attribution.",
+    "not_claimed": "The existence of residual state (Chromium documents it), malware intent, or independence of the cumulative eviction operations.",
+    "mechanism": "Page-derived per-writer canaries + namespaced page-origin writes + control runs + S3-S7 recovery ladder with cumulative S7a-S7d selective operations + oracle-separated attribution + dual-extension collision runs."
+  }
+}

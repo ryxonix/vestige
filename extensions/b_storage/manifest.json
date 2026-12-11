@@ -1,0 +1,17 @@
+{
+  "manifest_version": 3,
+  "name": "Vestige B - localStorage and IndexedDB",
+  "version": "1.0.0",
+  "description": "Controlled test extension: writes canary-bearing page-origin localStorage and IndexedDB records.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA1tSxVWsUHeFGYFApiw3ElpJ7RhZbi8S9UqF88BnqCYWtG7feNR6yWejXBwPkfo/uhNRenMmysO6CXJhGb07SwUw1hIEcY6SlXjM88jYFdHcqW+4NvdahdztWajXJTKiAFmznxRPWiETf/4O3ZlFAD/NZ7LyP+OI7vetpxwlhynENl8jo5sg6Ybhva/T4c06f146g64uZajO3/WRK6nXPqDZBD1j1vv+O3fklezYSUhNFUQwoBuOfLH6avIXNHGHs242TpXBhZ6+Cy46Z7EdoWu6QCeH9AKSuHE33vj9TPBUQFNqCjFpC6BITc1bA53jmLQ5hvyNB0fRtzzn8pc1dUQIDAQAB",
+  "permissions": ["storage", "cookies", "management"],
+  "host_permissions": ["http://127.0.0.1/*", "http://localhost/*"],
+  "background": {"service_worker": "background.js"},
+  "content_scripts": [
+    {
+      "matches": ["http://127.0.0.1/*", "http://localhost/*"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}

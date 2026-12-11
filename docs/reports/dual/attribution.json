@@ -1,0 +1,113 @@
+{
+  "dual_runs": 6,
+  "strong_tracks": 81,
+  "unique_canary": 81,
+  "possible_tracks": 0,
+  "oracle_supported": 81,
+  "shared_class_tracks": 36,
+  "purity": 1.0,
+  "runs": [
+    {
+      "run_label": "a_dom+e_combined-r1",
+      "extension": "a_dom+e_combined",
+      "extensions": [
+        "a_dom",
+        "e_combined"
+      ],
+      "strong_tracks": 14,
+      "unique_canary": 14,
+      "possible_tracks": 0,
+      "oracle_supported": 14,
+      "shared_class_tracks": 8,
+      "by_extension": {
+        "e_combined": 11,
+        "a_dom": 3
+      }
+    },
+    {
+      "run_label": "a_dom+e_combined-r2",
+      "extension": "a_dom+e_combined",
+      "extensions": [
+        "a_dom",
+        "e_combined"
+      ],
+      "strong_tracks": 14,
+      "unique_canary": 14,
+      "possible_tracks": 0,
+      "oracle_supported": 14,
+      "shared_class_tracks": 8,
+      "by_extension": {
+        "e_combined": 11,
+        "a_dom": 3
+      }
+    },
+    {
+      "run_label": "a_dom+e_combined-r3",
+      "extension": "a_dom+e_combined",
+      "extensions": [
+        "a_dom",
+        "e_combined"
+      ],
+      "strong_tracks": 14,
+      "unique_canary": 14,
+      "possible_tracks": 0,
+      "oracle_supported": 14,
+      "shared_class_tracks": 8,
+      "by_extension": {
+        "e_combined": 11,
+        "a_dom": 3
+      }
+    },
+    {
+      "run_label": "b_storage+e_combined-r1",
+      "extension": "b_storage+e_combined",
+      "extensions": [
+        "b_storage",
+        "e_combined"
+      ],
+      "strong_tracks": 13,
+      "unique_canary": 13,
+      "possible_tracks": 0,
+      "oracle_supported": 13,
+      "shared_class_tracks": 4,
+      "by_extension": {
+        "b_storage": 2,
+        "e_combined": 11
+      }
+    },
+    {
+      "run_label": "b_storage+e_combined-r2",
+      "extension": "b_storage+e_combined",
+      "extensions": [
+        "b_storage",
+        "e_combined"
+      ],
+      "strong_tracks": 13,
+      "unique_canary": 13,
+      "possible_tracks": 0,
+      "oracle_supported": 13,
+      "shared_class_tracks": 4,
+      "by_extension": {
+        "b_storage": 2,
+        "e_combined": 11
+      }
+    },
+    {
+      "run_label": "b_storage+e_combined-r3",
+      "extension": "b_storage+e_combined",
+      "extensions": [
+        "b_storage",
+        "e_combined"
+      ],
+      "strong_tracks": 13,
+      "unique_canary": 13,
+      "possible_tracks": 0,
+      "oracle_supported": 13,
+      "shared_class_tracks": 4,
+      "by_extension": {
+        "e_combined": 11,
+        "b_storage": 2
+      }
+    }
+  ]
+}

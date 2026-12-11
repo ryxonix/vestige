@@ -1,0 +1,17 @@
+{
+  "manifest_version": 3,
+  "name": "Vestige E - combined",
+  "version": "1.0.0",
+  "description": "Controlled test extension: performs DOM, web storage, cookie, service worker and CacheStorage writes.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAzf+GkKQdbXncZ9y4wQjK5Kj0unfF9D4lYEUDqHJN+wmbQGehu9SIXMBgmAWYbdTrF79DV7k2vm6jKVCVVhVG6lGAEEuanyz1VFbmdnAER2mJ0W1BLY0So8HHz3cpI/Z+iRQiRvjuPRJCfEynirgzSHlxXjCCsEJAKKgNxLiSu8MDK9l4yCZwxoEQBcZL43MG/3ri0B7z7epGTz1fDQTpXksJnMw9yxyt+ZHcXN37xiozuxcdoMHKo/mkw+feOKB9m+a3D/gbLHokYDqqwiaYqEXD5CDawuUJ8gr0E15jCrCtJYmLcwwNAT6o5vlVlJ3GuOEuyGYUv5BeGrg+TPmN5QIDAQAB",
+  "permissions": ["storage", "cookies", "management"],
+  "host_permissions": ["http://127.0.0.1/*", "http://localhost/*"],
+  "background": {"service_worker": "background.js"},
+  "content_scripts": [
+    {
+      "matches": ["http://127.0.0.1/*", "http://localhost/*"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}
