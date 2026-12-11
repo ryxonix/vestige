@@ -36,6 +36,16 @@ The measured matrix is documented in [`docs/RESULTS.md`](docs/RESULTS.md). The c
 
 The repository's `data/` directory is intentionally ignored; each batch contains its own raw evidence.
 
+## Hosted reports
+
+- Landing page: <https://ryxonix.github.io/vestige/>
+- Canonical batch report: <https://ryxonix.github.io/vestige/reports/canonical/report.html>
+- Dual-attribution report: <https://ryxonix.github.io/vestige/reports/dual/report.html>
+
+The static site is served from `docs/` on `main`. Raw batch data stays under
+`data/` and is not committed; the report files and their JSON/CSV evidence are
+copied into `docs/reports/`.
+
 ## Quick start
 
 ```powershell
@@ -135,6 +145,8 @@ vestige/
   tests/            classifier, persistence and site tests
   scripts/          demo launcher and diagnostic helpers
   docs/             protocol, threat model, novelty position, measured results
+  docs/reports/     static copies of the measured HTML reports and evidence
+  docs/index.html   GitHub Pages landing page
 ```
 
 ## Technical notes
