@@ -4,14 +4,43 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "vestige"
-version = "0.1.0"
-description = "Canary-attributed measurement of post-uninstall browser-extension residual state"
+version = "0.2.0"
+description = "Local evidence workbench for browser-extension behavior, residue, and eviction"
 readme = "README.md"
 requires-python = ">=3.11"
-dependencies = ["playwright>=1.50"]
+license = { text = "MIT" }
+authors = [{ name = "Ryxonix" }]
+keywords = ["browser-extensions", "forensics", "privacy", "chromium", "playwright"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Environment :: Win32 (MS Windows)",
+  "Intended Audience :: Developers",
+  "Intended Audience :: End Users/Desktop",
+  "License :: OSI Approved :: MIT License",
+  "Operating System :: Microsoft :: Windows",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Security",
+]
+dependencies = [
+  "playwright>=1.50",
+  "fastapi>=0.115",
+  "uvicorn>=0.30",
+  "python-multipart>=0.0.9",
+  "cryptography>=42",
+  "pywebview>=5",
+]
 
 [project.optional-dependencies]
-dev = ["pytest>=8"]
+dev = ["pytest>=8", "httpx>=0.27", "markdown>=3.7"]
+build = ["build>=1.2"]
+
+[project.urls]
+Homepage = "https://github.com/ryxonix/vestige"
+Documentation = "https://github.com/ryxonix/vestige/blob/main/docs/REPORT.md"
+Issues = "https://github.com/ryxonix/vestige/issues"
 
 [project.scripts]
 vestige = "vestige.cli:main"
@@ -19,6 +48,12 @@ vestige = "vestige.cli:main"
 [tool.setuptools.packages.find]
 include = ["vestige*"]
 
+[tool.setuptools.package-data]
+"vestige.app" = ["static/*", "static/assets/*"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-q"
+markers = [
+  "integration: launches a real browser and binds loopback trigger ports",
+]

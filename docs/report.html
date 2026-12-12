@@ -1,0 +1,776 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#15171c">
+<title>Vestige — project report</title>
+<style>
+  :root {
+    --paper: #f3efe4; --paper-deep: #ece6d7; --panel: #faf7ee;
+    --ink: #15171c; --ink-2: #34383f; --muted: #6c6c67; --faint: #98958b;
+    --rule: #d8d2c2; --rule-strong: #bdb6a4;
+    --rust: #b4472d; --rust-deep: #8c3421; --rust-wash: #f6e8e1;
+    --green: #47684f; --green-wash: #e9efe7;
+    --sans: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+    --mono: "IBM Plex Mono", "Cascadia Mono", Consolas, monospace;
+    --shadow: 0 18px 50px rgba(21, 23, 28, .16);
+  }
+  * { box-sizing: border-box; }
+  html { background: var(--paper); }
+  body {
+    margin: 0; color: var(--ink); background: var(--paper);
+    font: 400 15px/1.65 var(--sans);
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--rust-deep); text-decoration-thickness: 1px; text-underline-offset: 2px; }
+  a:hover { color: var(--rust); }
+  .top {
+    display: flex; align-items: center; justify-content: space-between; gap: 24px;
+    padding: 14px 28px; border-bottom: 1px solid var(--ink);
+    background: var(--paper-deep);
+    font: 500 9px/1.5 var(--mono); letter-spacing: .12em; text-transform: uppercase;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; color: var(--ink); text-decoration: none; }
+  .mark {
+    display: grid; place-items: center; width: 30px; height: 30px;
+    border: 1px solid var(--ink);
+    font: 600 15px/1 var(--mono);
+  }
+  .mark b { color: var(--rust); }
+  .brand span span { display: block; font: 400 7px/1.5 var(--mono); color: var(--muted); letter-spacing: .16em; }
+  .top nav { display: flex; gap: 18px; }
+  .top nav a { color: var(--muted); text-decoration: none; }
+  .top nav a:hover { color: var(--rust); }
+  .shell {
+    display: grid; grid-template-columns: 240px minmax(0, 860px);
+    gap: 54px; max-width: 1240px; margin: 0 auto; padding: 56px 28px 120px;
+    align-items: start;
+  }
+  .rail { position: sticky; top: 28px; border-top: 1px solid var(--ink); padding-top: 12px; }
+  .rail-label {
+    font: 600 8px/1.5 var(--mono); letter-spacing: .14em; text-transform: uppercase;
+    color: var(--muted); margin-bottom: 10px;
+  }
+  .toc { font: 400 10.5px/1.55 var(--mono); }
+  .toc ul { list-style: none; margin: 0; padding: 0; }
+  .toc ul ul { padding-left: 12px; border-left: 1px solid var(--rule); margin: 2px 0 6px; }
+  .toc li { margin: 0; }
+  .toc a { display: block; padding: 2px 0; color: var(--muted); text-decoration: none; overflow-wrap: anywhere; }
+  .toc a:hover { color: var(--rust); }
+  .rail-note { margin-top: 18px; border-top: 1px solid var(--rule); padding-top: 12px; font-size: 10px; color: var(--faint); }
+  main { min-width: 0; }
+  .doc-kicker {
+    font: 600 9px/1.5 var(--mono); letter-spacing: .14em; text-transform: uppercase;
+    color: var(--rust); margin-bottom: 12px;
+  }
+  h1 { font-size: clamp(38px, 5vw, 58px); line-height: 1.02; letter-spacing: -.035em; margin: 0 0 16px; font-weight: 600; }
+  h2 { font-size: 26px; line-height: 1.2; letter-spacing: -.02em; margin: 54px 0 14px; padding-top: 22px; border-top: 1px solid var(--ink); }
+  h3 { font-size: 17px; line-height: 1.3; margin: 30px 0 10px; }
+  p { margin: 0 0 14px; color: var(--ink-2); }
+  strong { color: var(--ink); }
+  ul, ol { margin: 0 0 16px; padding-left: 22px; color: var(--ink-2); }
+  li { margin: 3px 0; }
+  code { font: 0.88em/1.5 var(--mono); background: var(--paper-deep); padding: 1px 4px; }
+  pre {
+    overflow-x: auto; padding: 14px 16px; border: 1px solid var(--rule);
+    border-left: 2px solid var(--ink); background: var(--panel);
+    font: 11px/1.6 var(--mono); color: var(--ink-2);
+  }
+  pre code { background: transparent; padding: 0; }
+  blockquote {
+    margin: 16px 0; border-left: 2px solid var(--rust); background: var(--rust-wash);
+    padding: 10px 14px; color: var(--ink-2);
+  }
+  blockquote p { margin: 0; }
+  table {
+    width: 100%; border-collapse: collapse; margin: 18px 0 24px;
+    font: 11px/1.5 var(--mono); font-variant-numeric: tabular-nums;
+    border-top: 1px solid var(--ink); border-bottom: 1px solid var(--ink);
+  }
+  th {
+    padding: 7px 8px; border-bottom: 1px solid var(--ink);
+    text-align: left; font: 600 8px/1.4 var(--mono);
+    letter-spacing: .1em; text-transform: uppercase; color: var(--muted);
+    white-space: nowrap;
+  }
+  td { padding: 7px 8px; border-bottom: 1px solid var(--rule); color: var(--ink-2); vertical-align: top; }
+  tr:last-child td { border-bottom: 0; }
+  img {
+    display: block; max-width: 100%; height: auto; margin: 22px 0 8px;
+    border: 1px solid var(--rule-strong); background: var(--panel);
+  }
+  hr { border: 0; border-top: 1px solid var(--rule); margin: 34px 0; }
+  .doc-meta {
+    display: flex; gap: 18px; flex-wrap: wrap; margin: 6px 0 28px;
+    font: 400 9px/1.5 var(--mono); color: var(--faint); letter-spacing: .04em;
+  }
+  .doc-meta b { color: var(--muted); font-weight: 500; }
+  footer {
+    margin-top: 70px; padding-top: 14px; border-top: 1px solid var(--ink);
+    font: 400 9px/1.6 var(--mono); color: var(--faint);
+    display: flex; justify-content: space-between; gap: 20px; flex-wrap: wrap;
+  }
+  @media (max-width: 900px) {
+    .shell { grid-template-columns: minmax(0, 1fr); gap: 28px; padding-top: 34px; }
+    .rail { position: static; }
+    .top { padding: 12px 18px; }
+    .top nav { display: none; }
+    thead { display: none; }
+    table, tbody, tr, td { display: block; width: 100%; }
+    tr { border-bottom: 1px solid var(--rule-strong); padding: 6px 0; }
+    td { border-bottom: 0; padding: 2px 6px; }
+    td::before { content: attr(data-label); display: block; font-size: 8px; color: var(--faint); text-transform: uppercase; letter-spacing: .08em; }
+  }
+  @media print {
+    .rail, .top nav { display: none; }
+    .shell { display: block; max-width: none; padding: 0; }
+    body { background: white; }
+    a { color: inherit; text-decoration: none; }
+    h2 { break-after: avoid; }
+    table, img, pre { break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="./index.html">
+    <span class="mark">V<b>/</b></span>
+    <span>Vestige<span>Extension evidence</span></span>
+  </a>
+  <nav>
+    <a href="./index.html">Home</a>
+    <a href="./RESULTS.md">Results</a>
+    <a href="./PROTOCOL.md">Protocol</a>
+    <a href="https://github.com/ryxonix/vestige">GitHub</a>
+  </nav>
+</header>
+<div class="shell">
+  <aside class="rail">
+    <div class="rail-label">Contents</div>
+    <div class="toc">
+<ul>
+<li><a href="#abstract">Abstract</a></li>
+<li><a href="#1-the-question">1. The question</a></li>
+<li><a href="#2-what-the-application-does">2. What the application does</a><ul>
+<li><a href="#21-intake">2.1 Intake</a></li>
+<li><a href="#22-scan">2.2 Scan</a></li>
+<li><a href="#23-evidence-ledger">2.3 Evidence ledger</a></li>
+<li><a href="#24-interface">2.4 Interface</a></li>
+</ul>
+</li>
+<li><a href="#3-novel-contribution">3. Novel contribution</a><ul>
+<li><a href="#31-the-provenance-ledger">3.1 The provenance ledger</a></li>
+<li><a href="#32-the-eviction-ladder">3.2 The eviction ladder</a></li>
+<li><a href="#33-live-orphan-probe">3.3 Live orphan probe</a></li>
+</ul>
+</li>
+<li><a href="#4-architecture">4. Architecture</a><ul>
+<li><a href="#41-stack">4.1 Stack</a></li>
+<li><a href="#42-concurrency-and-state">4.2 Concurrency and state</a></li>
+<li><a href="#43-retention">4.3 Retention</a></li>
+</ul>
+</li>
+<li><a href="#5-safety-boundary">5. Safety boundary</a></li>
+<li><a href="#6-browser-scope">6. Browser scope</a></li>
+<li><a href="#7-interface-design">7. Interface design</a></li>
+<li><a href="#8-measured-results">8. Measured results</a><ul>
+<li><a href="#81-controlled-calibration">8.1 Controlled calibration</a></li>
+<li><a href="#82-real-extension-scans">8.2 Real-extension scans</a></li>
+<li><a href="#83-what-the-numbers-mean">8.3 What the numbers mean</a></li>
+</ul>
+</li>
+<li><a href="#9-verification">9. Verification</a><ul>
+<li><a href="#91-unit-and-api-tests">9.1 Unit and API tests</a></li>
+<li><a href="#92-browser-integration">9.2 Browser integration</a></li>
+<li><a href="#93-ui-exercise">9.3 UI exercise</a></li>
+</ul>
+</li>
+<li><a href="#10-distribution">10. Distribution</a><ul>
+<li><a href="#101-install-from-github">10.1 Install from GitHub</a></li>
+<li><a href="#102-releases-and-ci">10.2 Releases and CI</a></li>
+<li><a href="#103-data-locations">10.3 Data locations</a></li>
+</ul>
+</li>
+<li><a href="#11-limitations">11. Limitations</a></li>
+<li><a href="#12-future-work">12. Future work</a></li>
+<li><a href="#13-repository-map">13. Repository map</a></li>
+<li><a href="#14-reproduction">14. Reproduction</a></li>
+<li><a href="#15-closing">15. Closing</a></li>
+</ul>
+</div>
+
+    <div class="rail-note">
+      Draft v0.2.0. Measurements describe controlled extensions and the
+      local pipeline, not the Chrome Web Store as a population.
+    </div>
+  </aside>
+  <main>
+    <div class="doc-kicker">Project report · v0.2.0</div>
+<h1 id="vestige-project-report">Vestige — project report</h1>
+<p><strong>A local evidence workbench for browser-extension behavior, residue, and eviction.</strong></p>
+<p>Version 0.2.0 · 12 December 2026 · <a href="https://github.com/ryxonix/vestige">github.com/ryxonix/vestige</a></p>
+<hr />
+<h2 id="abstract">Abstract</h2>
+<p>Vestige scans a browser extension in a disposable Chromium profile, records what the extension does while it is installed, removes it through the browser, and then measures what remains. It tracks each captured object across a stage ladder: reloads, tab restarts, and browser restarts in the controlled testbed; uninstall and selective cleanup in real scans. The output is an evidence ledger: an artifact list with origin, first-seen stage, last-seen stage, eviction stage, provenance trail, and confidence.</p>
+<p>The application is installable from GitHub, runs locally, never opens the user's daily browser profile, and never forwards extension traffic to the public internet. It accepts an unpacked folder, a CRX, a ZIP/XPI, or a Chrome Web Store ID or URL.</p>
+<p>Vestige also retains the controlled canary testbed that calibrated the method. That testbed establishes the measurement claim; real scans apply the same ledger without requiring extension cooperation.</p>
+<p><strong>What is new here is not the existence of post-uninstall residue.</strong> Chromium's own extension security documentation describes it. The contribution is a reproducible way to attribute, stage, and evict it per artifact, with explicit coverage and confidence.</p>
+<hr />
+<h2 id="1-the-question">1. The question</h2>
+<blockquote>
+<p>After a Chromium MV3 extension is removed, which extension-originated artifacts survive which recovery operations — and which cleanup operation actually removes each one?</p>
+</blockquote>
+<p>A binary answer ("it left data behind") is not useful for a user, an auditor, or an extension developer. The useful object is a table:</p>
+<ul>
+<li>what was written;</li>
+<li>where it lives;</li>
+<li>who wrote it;</li>
+<li>whether it survived removal;</li>
+<li>which operation removed it;</li>
+<li>how much of the claimed behavior was actually observed.</li>
+</ul>
+<p>Vestige is built around that table.</p>
+<h2 id="2-what-the-application-does">2. What the application does</h2>
+<h3 id="21-intake">2.1 Intake</h3>
+<table>
+<thead>
+<tr>
+<th>Source</th>
+<th>Handling</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Unpacked folder</td>
+<td>Copied into the case file; <code>manifest.json</code> parsed.</td>
+</tr>
+<tr>
+<td><code>.crx</code></td>
+<td>CRX2/CRX3 header parsed; extension ID derived from the signed key or embedded CRX ID; ZIP payload extracted.</td>
+</tr>
+<tr>
+<td><code>.zip</code>, <code>.xpi</code></td>
+<td>Safely extracted with path-traversal rejection; manifest root located.</td>
+</tr>
+<tr>
+<td>Chrome Web Store ID or URL</td>
+<td>Downloaded through the official <code>clients2.google.com/service/update2/crx</code> endpoint.</td>
+</tr>
+</tbody>
+</table>
+<p>Manifest strings with <code>__MSG_key__</code> placeholders are resolved from <code>_locales/&lt;default_locale&gt;/messages.json</code>. The case file stores a SHA-256 tree hash, declared permissions, host permissions, content-script matches, background worker, popup, options page, and factual capability labels. A missing manifest key is recorded as a warning rather than silently invented.</p>
+<h3 id="22-scan">2.2 Scan</h3>
+<p>Each scan uses a new profile under the case directory. The pipeline has ten visible stages:</p>
+<pre><code class="language-text">prepare → launch → baseline → install → trigger → uninstall
+        → residue → evict → disk → report
+</code></pre>
+<ol>
+<li><strong>Prepare</strong> copies the extension into the case and derives its identity.</li>
+<li><strong>Launch</strong> starts the chosen Chromium binary with a fresh profile and the loopback safety boundary.</li>
+<li><strong>Baseline</strong> visits the generated pages before installation and records site-native state.</li>
+<li><strong>Install</strong> loads the unpacked extension through CDP <code>Extensions.loadUnpacked</code> and waits for its worker.</li>
+<li><strong>Trigger</strong> visits pages synthesized from the extension's declared match patterns, appends <code>run_id</code> plus a canary query parameter, clicks the page's hidden trigger, and captures requests, DOM mutations, storage writes, screenshots, cookies, and page state.</li>
+<li><strong>Uninstall</strong> removes the extension through CDP <code>Extensions.uninstall</code>.</li>
+<li><strong>Residue</strong> re-reads the same pages without the extension.</li>
+<li><strong>Evict</strong> applies <code>S7a</code> cookies only, <code>S7b</code> localStorage + IndexedDB, <code>S7c</code> service-worker unregister, <code>S7d</code> CacheStorage only, and finally <code>S7</code> all site data; each is followed by a fresh read.</li>
+<li><strong>Disk</strong> reads a file-presence manifest of the disposable profile: extension directory, Local/Sync Extension Settings, and Preferences references.</li>
+<li><strong>Report</strong> freezes the ledger and writes HTML, JSON, CSV-adjacent evidence, screenshots, and a downloadable ZIP.</li>
+</ol>
+<h3 id="23-evidence-ledger">2.3 Evidence ledger</h3>
+<p>Every artifact has a stable ID composed of type, origin, container, and key. The ledger records:</p>
+<ul>
+<li><code>status</code>: <code>persistent</code>, <code>residual</code>, <code>evicted</code>, <code>observed</code>, or <code>reference</code>;</li>
+<li><code>confidence</code>: <code>observed</code> for direct capture, or a controlled-run tier when canaries are present;</li>
+<li><code>first_seen</code>, <code>last_seen</code>, and <code>evicted_at</code>;</li>
+<li>a value hash and a bounded, redacted preview;</li>
+<li>metadata specific to the type;</li>
+<li>a survival trail across stages.</li>
+</ul>
+<p>Artifacts first observed at baseline are excluded from residual counts. Profile-file hits are marked <code>reference</code> and excluded from residual totals; <code>summary.disk_references</code> tracks them separately. The real scanner never claims a causal eviction: <code>evicted_at</code> means "the first operation after which this object was no longer observed in this fixed order."</p>
+<h3 id="24-interface">2.4 Interface</h3>
+<p>Five routes:</p>
+<table>
+<thead>
+<tr>
+<th>Route</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Overview</td>
+<td>Engine state, aggregate counts, recent cases, entry point.</td>
+</tr>
+<tr>
+<td>New scan</td>
+<td>Intake, manifest dossier, browser choice, capture options, safety boundary.</td>
+</tr>
+<tr>
+<td>Archive</td>
+<td>Every case with status, residue, persistence, network attempts, duration.</td>
+</tr>
+<tr>
+<td>Case file</td>
+<td>Live pipeline, evidence reading, eviction ladder, artifacts, network, storage writes, page changes, disk, screens, run log.</td>
+</tr>
+<tr>
+<td>Settings</td>
+<td>Browser engines, data root, retention, export, build information.</td>
+</tr>
+</tbody>
+</table>
+<p>The case page streams events while a scan runs. An artifact opens a drawer with its interpretation, survival trail, provenance, value hash, preview, and raw metadata. The report, JSON export, and evidence ZIP are one click away.</p>
+<p><img alt="Case file after uninstall" src="assets/case-file.jpg" /></p>
+<p><em>The case file after a complete scan: ten pipeline stages, residual totals, the evidence reading, and coverage.</em></p>
+<p><img alt="Artifact ledger" src="assets/artifact-ledger.jpg" /></p>
+<p><em>The artifact ledger. Each row carries type, origin, first-seen stage, eviction stage, status, and a survival trail.</em></p>
+<p><img alt="Artifact provenance drawer" src="assets/artifact-drawer.jpg" /></p>
+<p><em>An artifact drawer: interpretation, survival trail, origin, container, hash, preview, and metadata.</em></p>
+<h2 id="3-novel-contribution">3. Novel contribution</h2>
+<h3 id="31-the-provenance-ledger">3.1 The provenance ledger</h3>
+<p>Vestige's defensible novelty is the <strong>provenance ledger</strong>: it joins four normally separate views into one artifact record.</p>
+<ol>
+<li><strong>Behavior</strong>: which request, mutation, storage write, or worker event produced the object.</li>
+<li><strong>Origin</strong>: the page origin, cookie domain, profile path, or extension identity that owns it.</li>
+<li><strong>Survival</strong>: the first and last recovery stage in which the object was observed.</li>
+<li><strong>Eviction</strong>: the first operation in the fixed ladder after which it was absent.</li>
+</ol>
+<p>This is paired with <strong>coverage</strong> (what the scan actually exercised) and <strong>confidence</strong> (how directly the artifact was observed). A low-coverage scan cannot masquerade as a clean result: the case page says what was not observed and why.</p>
+<p>The controlled testbed adds a stronger attribution layer when calibration extensions are used:</p>
+<ul>
+<li>a random page-derived canary per active writer;</li>
+<li>a shared <code>run_id</code> in the value;</li>
+<li>namespace checks;</li>
+<li>an independent oracle stream never read by the storage collector;</li>
+<li>a no-write control with the same permissions;</li>
+<li>dual-writer runs where overlapping artifact classes are resolved by canary, not by class guesswork.</li>
+</ul>
+<p>Real scans do not require canaries. They record direct observations with <code>confidence: observed</code> and expose the limits of that observation.</p>
+<h3 id="32-the-eviction-ladder">3.2 The eviction ladder</h3>
+<p>Most tools treat "clear site data" as one operation. Vestige applies four narrower operations in a fixed cumulative order before the final clear:</p>
+<pre><code class="language-text">S7a  cookies only
+S7b  localStorage + IndexedDB
+S7c  service-worker unregister
+S7d  CacheStorage only
+S7   all remaining site data
+</code></pre>
+<p>The measured controlled result is the ordering: cookies fall at <code>S7a</code>, web storage at <code>S7b</code>, the worker registration at <code>S7c</code>, and CacheStorage survives the unregister until <code>S7d</code>. That last separation is the substantive finding: unregistering a worker does not remove its cache.</p>
+<p>The ladder is a minimal ordered stage, not an independence proof. An earlier operation can mask a later one's effect. The report says so next to the table.</p>
+<h3 id="33-live-orphan-probe">3.3 Live orphan probe</h3>
+<p>At removal, the collector samples a page-world heartbeat, waits 1.15 seconds after the extension target is gone, and samples again. A positive delta demonstrates residual <strong>execution</strong> in the open tab, not merely stored data. In the canonical batch, both the DOM and combined extensions produced positive deltas in all three repeats; reload removed the heartbeat.</p>
+<h2 id="4-architecture">4. Architecture</h2>
+<pre><code class="language-text">┌─────────────────────────────────────────────────────────────┐
+│  Native window (pywebview)  or  any local browser           │
+│  React + Vite UI · Evidence Ledger design system            │
+└──────────────────────────────┬──────────────────────────────┘
+                               │ HTTP /api
+┌──────────────────────────────▼──────────────────────────────┐
+│  FastAPI app (vestige/app/server.py)                        │
+│  scans · inspect · events · reports · exports · SPA         │
+└──────────────────────────────┬──────────────────────────────┘
+                               │ in-process
+┌──────────────────────────────▼──────────────────────────────┐
+│  ScanManager / ScanStore (vestige/real/scanner.py)          │
+│  one scan at a time · persisted scan.json · events.jsonl    │
+└───────┬──────────────────────┬──────────────────────┬───────┘
+        │                      │                      │
+┌───────▼────────┐   ┌─────────▼────────┐   ┌─────────▼───────┐
+│ acquire.py     │   │ triggers.py      │   │ browser.py      │
+│ CRX/ZIP/CWS    │   │ HTTP + HTTPS     │   │ Playwright/CDP  │
+│ manifest facts │   │ 127.0.0.1:80/443 │   │ Extensions.*    │
+└────────────────┘   └──────────────────┘   └─────────────────┘
+        │                      │                      │
+        └──────────────────────┴──────────────────────┘
+                               │
+                  ┌────────────▼────────────┐
+                  │ report.py · ledger      │
+                  │ HTML + JSON + evidence  │
+                  └─────────────────────────┘
+</code></pre>
+<h3 id="41-stack">4.1 Stack</h3>
+<table>
+<thead>
+<tr>
+<th>Layer</th>
+<th>Choice</th>
+<th>Reason</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>API</td>
+<td>Python 3.11+, FastAPI, Uvicorn</td>
+<td>Small local surface, typed payloads, easy packaging.</td>
+</tr>
+<tr>
+<td>Automation</td>
+<td>Playwright + CDP Extensions domain</td>
+<td>Runtime install/uninstall without a command-line extension flag.</td>
+</tr>
+<tr>
+<td>UI</td>
+<td>React 19, Vite, TypeScript</td>
+<td>Fast build; static output committed so users need no Node.</td>
+</tr>
+<tr>
+<td>Native shell</td>
+<td>pywebview</td>
+<td>Same UI in a desktop window; browser fallback if unavailable.</td>
+</tr>
+<tr>
+<td>Persistence</td>
+<td>JSON case files + JSONL event stream</td>
+<td>Inspectable, portable, no database service.</td>
+</tr>
+<tr>
+<td>Reports</td>
+<td>Server-rendered standalone HTML</td>
+<td>Opens without the app and can be archived.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="42-concurrency-and-state">4.2 Concurrency and state</h3>
+<p>One scan runs at a time because the trigger server binds <code>127.0.0.1:80</code> and <code>:443</code>. The manager owns a single-worker executor. The UI polls health, scan state, and the event stream. Scans are persisted atomically with a temporary file and replace. Events are append-only JSONL with a sequence number, so a reconnecting UI can ask for events after its last sequence.</p>
+<p>If the app closes mid-scan, the next launch marks unfinished scans <code>interrupted</code> instead of pretending they completed.</p>
+<h3 id="43-retention">4.3 Retention</h3>
+<p>A profile can be hundreds of megabytes. The disk manifest is read before cleanup, then the raw profile is deleted by default. The scan records:</p>
+<pre><code class="language-json">&quot;retention&quot;: {
+  &quot;profile&quot;: &quot;deleted&quot;,
+  &quot;at&quot;: &quot;2026-12-12T01:21:16.983748+00:00&quot;,
+  &quot;path&quot;: &quot;…/scan-…/profile&quot;
+}
+</code></pre>
+<p><code>paths.profile</code> is removed so the UI cannot link to a deleted directory. <code>--keep-profile</code> retains the profile deliberately and marks it <code>retained</code>. Evidence ZIPs always exclude <code>profile/</code>.</p>
+<h2 id="5-safety-boundary">5. Safety boundary</h2>
+<p>The extension must see its declared origins, but it must not reach the real internet.</p>
+<ul>
+<li>Chromium is launched with <code>--host-resolver-rules=MAP * 127.0.0.1</code>.</li>
+<li>The trigger server listens on local HTTP and HTTPS ports and serves generated pages.</li>
+<li>Every path is handled locally. The server logs requests; it does not proxy them.</li>
+<li><code>--ignore-certificate-errors</code> and <code>--allow-insecure-localhost</code> allow the local TLS certificate.</li>
+<li>The profile is fresh, inside the case directory, and never the user's daily profile.</li>
+<li>The UI repeats the boundary in plain language: <em>behavior, not intent</em>; <em>synthetic, loopback-only</em>; <em>a scan is not a safety verdict</em>.</li>
+</ul>
+<p>Residual risk is explicit: an extension can still attempt real network requests; the host resolver sends them to loopback, where they fail or hit the trigger server. A determined extension can detect the synthetic environment. Vestige measures observed behavior under these conditions, not a hidden capability.</p>
+<h2 id="6-browser-scope">6. Browser scope</h2>
+<table>
+<thead>
+<tr>
+<th>Browser</th>
+<th>Status</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Chrome, Chromium, Edge, Brave, Opera, Vivaldi</td>
+<td>Supported</td>
+<td>Detected from standard install paths; driven through Playwright/CDP.</td>
+</tr>
+<tr>
+<td>Managed Chromium</td>
+<td>Supported, recommended</td>
+<td>Reproducible Playwright runtime; <code>vestige setup --install-chromium</code>.</td>
+</tr>
+<tr>
+<td>Firefox</td>
+<td>Detected, not shipped</td>
+<td>Firefox uses a different extension protocol. The experimental adapter is not in 0.2.0, so the app does not offer it as a scan target.</td>
+</tr>
+<tr>
+<td>Safari</td>
+<td>Unsupported</td>
+<td>No Safari extension scanning on Windows; not claimed.</td>
+</tr>
+</tbody>
+</table>
+<p>Chrome and the managed Playwright Chromium were exercised end to end. The other Chromium-family entries share the same CDP path but were not independently verified in this build.</p>
+<h2 id="7-interface-design">7. Interface design</h2>
+<p>The visual system is called <strong>Evidence Ledger</strong>: warm paper, ink, rust accent, hairline rules, and dense monospaced evidence. It is deliberately closer to an audit file than a dashboard.</p>
+<ul>
+<li><strong>Type</strong>: IBM Plex Sans for prose, IBM Plex Mono for identifiers, stages, and tables.</li>
+<li><strong>Color</strong>: paper <code>#f3efe4</code>, ink <code>#15171c</code>, rust for residue and action, muted green/amber/blue for evidence states.</li>
+<li><strong>Structure</strong>: numbered sections, rules instead of cards, tabular numerals, no gradients, glass, emoji, or decorative charts.</li>
+<li><strong>Motion</strong>: 120–180 ms transitions; real press states; drawer and dialog entry; no looping animation.</li>
+<li><strong>Density</strong>: the artifact ledger is a fixed-layout table with filter chips, counts, and a scroll region; the case rail shows the ten-stage pipeline at a glance.</li>
+<li><strong>Accessibility</strong>: keyboard-activatable table rows, focus-visible outlines, Escape to close drawer/dialog, body scroll lock, semantic table headers, and a mobile navigation strip.</li>
+</ul>
+<p>Screenshots of the final build are in <code>docs/assets/</code> and are embedded in the hosted report.</p>
+<h2 id="8-measured-results">8. Measured results</h2>
+<h3 id="81-controlled-calibration">8.1 Controlled calibration</h3>
+<p>Canonical batch <code>20261211-134633</code>: six controlled extensions × three repeats, 18/18 runs, Chrome for Testing 160.0.8195.19.</p>
+<table>
+<thead>
+<tr>
+<th>Metric</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Expected artifact classes detected</td>
+<td>45/45</td>
+</tr>
+<tr>
+<td>Class precision / recall / F1</td>
+<td>1.00 / 1.00 / 1.00</td>
+</tr>
+<tr>
+<td>Strong residual tracks</td>
+<td>66</td>
+</tr>
+<tr>
+<td>Strong tracks with active-writer canary</td>
+<td>66/66</td>
+</tr>
+<tr>
+<td>Oracle-supported strong tracks</td>
+<td>60/66</td>
+</tr>
+<tr>
+<td>Control strong false positives</td>
+<td>0/3 runs</td>
+</tr>
+<tr>
+<td>Repeat reproducibility (mean pairwise Jaccard)</td>
+<td>1.00</td>
+</tr>
+<tr>
+<td>Live-orphan runs</td>
+<td>6/18</td>
+</tr>
+</tbody>
+</table>
+<p>Controlled eviction ordering:</p>
+<table>
+<thead>
+<tr>
+<th>Class</th>
+<th>Survived to</th>
+<th>Evicted at</th>
+<th>Operation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Cookie</td>
+<td>S6</td>
+<td>S7a</td>
+<td>cookies only</td>
+</tr>
+<tr>
+<td>localStorage</td>
+<td>S6</td>
+<td>S7b</td>
+<td>localStorage + IndexedDB</td>
+</tr>
+<tr>
+<td>IndexedDB</td>
+<td>S6</td>
+<td>S7b</td>
+<td>localStorage + IndexedDB</td>
+</tr>
+<tr>
+<td>Service-worker registration</td>
+<td>S6</td>
+<td>S7c</td>
+<td>unregister</td>
+</tr>
+<tr>
+<td>CacheStorage</td>
+<td>S6</td>
+<td>S7d</td>
+<td>CacheStorage only</td>
+</tr>
+<tr>
+<td>All classes</td>
+<td>—</td>
+<td>S7</td>
+<td>all site data</td>
+</tr>
+</tbody>
+</table>
+<p>Dual-writer batch <code>20261211-135312</code>: 6/6 runs, 81/81 strong tracks assigned to exactly one writer, purity 1.00, 36 tracks in classes claimed by both writers resolved by canary, 54/54 expected writer-class instances, Jaccard 1.00.</p>
+<p>Full tables and limitations: <a href="RESULTS.md"><code>RESULTS.md</code></a>.</p>
+<h3 id="82-real-extension-scans">8.2 Real-extension scans</h3>
+<p>Representative scans of the combined calibration extension through the real pipeline:</p>
+<table>
+<thead>
+<tr>
+<th>Scan</th>
+<th style="text-align: right;">Pages</th>
+<th style="text-align: right;">Requests</th>
+<th style="text-align: right;">Mutations</th>
+<th style="text-align: right;">Storage writes</th>
+<th style="text-align: right;">Residual</th>
+<th style="text-align: right;">Persistent</th>
+<th style="text-align: right;">S7a</th>
+<th style="text-align: right;">S7b</th>
+<th style="text-align: right;">S7c</th>
+<th style="text-align: right;">S7d</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>scan-20261211-234237</code></td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">7</td>
+<td style="text-align: right;">8</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">12</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">2</td>
+</tr>
+<tr>
+<td><code>scan-20261212-064107</code></td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">7</td>
+<td style="text-align: right;">8</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">12</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">2</td>
+</tr>
+<tr>
+<td><code>scan-20261212-065213</code></td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">7</td>
+<td style="text-align: right;">8</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">12</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">2</td>
+</tr>
+</tbody>
+</table>
+<p>The real pipeline reproduced the controlled eviction ordering without canary cooperation. All residual objects were gone at <code>S7</code>; the disk manifest found one Preferences reference and no extension directory after uninstall. Integration runs also exposed an asynchronous service-worker registration race: page-level <code>getRegistrations()</code> could return an empty list while Chromium had already created an installing registration and its cache. The scanner now reads registrations from Chromium's CDP <code>ServiceWorker</code> domain, ignores versionless registration records that can appear when installation is interrupted, waits for activation and the install-time cache for the controlled injector, and revisits a marked page once when activation still fails. Those are capture guarantees, not a claim that every extension registers a worker.</p>
+<h3 id="83-what-the-numbers-mean">8.3 What the numbers mean</h3>
+<p>These are measurements of controlled mechanism representatives and the same mechanisms running through the real intake/trigger/eviction pipeline. They are not a survey of the Chrome Web Store, not a risk score, and not proof that any particular extension is safe or unsafe. The control extension calibrates false positives in this testbed only.</p>
+<h2 id="9-verification">9. Verification</h2>
+<h3 id="91-unit-and-api-tests">9.1 Unit and API tests</h3>
+<p><code>pytest</code> covers:</p>
+<ul>
+<li>CRX3 header proof selection and ID derivation;</li>
+<li>manifest localisation and unresolved-message warnings;</li>
+<li>ZIP path traversal rejection;</li>
+<li>match-pattern normalization, trigger deduplication, and bounded planning;</li>
+<li>API health, overview aggregation, scan CRUD, evidence ZIP profile exclusion, SPA fallback, inspect, and path traversal rejection;</li>
+<li>interrupted-scan recovery;</li>
+<li>CLI defaults, version, inspect, error codes, and scan argument bounds;</li>
+<li>the existing controlled classifier and report tests.</li>
+</ul>
+<h3 id="92-browser-integration">9.2 Browser integration</h3>
+<p><code>tests/test_real_scan_integration.py</code> runs the real pipeline on Windows when <code>VESTIGE_INTEGRATION=1</code>:</p>
+<pre><code class="language-powershell">$env:VESTIGE_INTEGRATION = &quot;1&quot;
+.\.venv\Scripts\python.exe -m pytest tests/test_real_scan_integration.py -q
+</code></pre>
+<p>It asserts completion, positive residue, zero persistence, worker start, deleted profile, report generation, active-stage cookie provenance, and the <code>S7a</code>/<code>S7b</code>/<code>S7c</code>/<code>S7d</code> eviction ordering.</p>
+<h3 id="93-ui-exercise">9.3 UI exercise</h3>
+<p>A Playwright smoke pass loads all five routes, opens an artifact drawer, switches evidence tabs, checks mobile width for horizontal overflow, and runs the New scan flow from manifest inspection through completion. The pass reports console errors and page errors; the final run was clean.</p>
+<h2 id="10-distribution">10. Distribution</h2>
+<h3 id="101-install-from-github">10.1 Install from GitHub</h3>
+<pre><code class="language-powershell">pipx install &quot;git+https://github.com/ryxonix/vestige&quot;
+vestige setup --install-chromium
+vestige
+</code></pre>
+<p><code>vestige</code> with no arguments opens the native window and falls back to the system browser when pywebview is unavailable. <code>vestige app --no-window</code> serves the UI only.</p>
+<p>The one-command Windows installer:</p>
+<pre><code class="language-powershell">irm https://raw.githubusercontent.com/ryxonix/vestige/main/install.ps1 | iex
+</code></pre>
+<p>It installs pipx if needed, installs Vestige from the selected ref, locates the launcher, and prepares Chromium. A release wheel or sdist can be installed the same way.</p>
+<h3 id="102-releases-and-ci">10.2 Releases and CI</h3>
+<ul>
+<li><code>.github/workflows/ci.yml</code> builds the UI, installs the package, and runs the unit suite on Windows.</li>
+<li><code>.github/workflows/release.yml</code> checks that the tag matches <code>vestige.__version__</code>, builds the UI, tests, produces sdist/wheel with <code>python -m build</code>, writes SHA-256 checksums, and publishes a GitHub Release with <code>install.ps1</code>.</li>
+</ul>
+<p>The UI is compiled into <code>vestige/app/static</code> and shipped as package data. End users do not need Node.</p>
+<h3 id="103-data-locations">10.3 Data locations</h3>
+<ul>
+<li>App data: <code>%LOCALAPPDATA%\Vestige</code> (override with <code>VESTIGE_APP_DATA</code>).</li>
+<li>Scans: <code>&lt;app data&gt;\scans\&lt;scan-id&gt;</code> with <code>scan.json</code>, <code>events.jsonl</code>, <code>evidence/</code>, <code>source/</code>, and <code>report.html</code>.</li>
+<li>Inspect cache: <code>&lt;app data&gt;\inspect\&lt;token&gt;</code>.</li>
+</ul>
+<h2 id="11-limitations">11. Limitations</h2>
+<ol>
+<li><strong>Trigger coverage is bounded.</strong> Pages are synthesized from declared match patterns. A real extension may need a login, a specific route, a user gesture, or a long-lived session that Vestige does not reproduce.</li>
+<li><strong>Worker-only behavior may not appear.</strong> If an extension does nothing on the generated pages, the scan reports low coverage rather than inferring inactivity globally.</li>
+<li><strong>The eviction ladder is ordered, not independent.</strong> Earlier operations can mask later effects.</li>
+<li><strong>Disk evidence is a file-presence manifest.</strong> Vestige does not decrypt cookies or parse LevelDB/IndexedDB internals from disk. Cookies are read live through CDP.</li>
+<li><strong>Firefox is not shipped.</strong> Detection is present; the experimental adapter is future work.</li>
+<li><strong>Safari is unsupported.</strong></li>
+<li><strong>No malicious-intent classification.</strong> A capability label is a fact about the manifest, not a verdict.</li>
+<li><strong>Synthetic environment detection is possible.</strong> An extension can behave differently when it notices the loopback hosts or automation.</li>
+<li><strong>One scan at a time.</strong> The trigger listeners need privileged local ports.</li>
+<li><strong>Windows-first.</strong> The code has macOS/Linux paths, but the application and installer were verified on Windows.</li>
+</ol>
+<h2 id="12-future-work">12. Future work</h2>
+<ul>
+<li>Firefox WebDriver BiDi adapter with temporary add-on installation and a parallel trigger server that does not require privileged ports.</li>
+<li>User-guided capture: pause on a generated page for manual login or navigation, then continue the same ledger.</li>
+<li>Optional HTTPS-only trigger mode using SNI routing on a single port.</li>
+<li>Structured LevelDB/IndexedDB parsing for deeper disk residue, with explicit confidence.</li>
+<li>Signed scan bundles and a verifier for sharing evidence without sharing a profile.</li>
+<li>Extension update/disable paths, not only uninstall.</li>
+<li>A machine-readable schema version for <code>scan.json</code> and ledger migrations.</li>
+</ul>
+<h2 id="13-repository-map">13. Repository map</h2>
+<pre><code class="language-text">vestige/
+  vestige/
+    cli.py              app, scan, inspect, setup, controlled-batch commands
+    app/server.py       FastAPI API and SPA serving
+    app/static/         compiled UI bundle (committed)
+    real/acquire.py     folder/CRX/ZIP/CWS intake and manifest facts
+    real/triggers.py    loopback HTTP/HTTPS trigger server
+    real/browser.py     Chromium detection and CDP session
+    real/scanner.py     ten-stage pipeline, ledger, eviction, retention
+    real/report.py      standalone evidence report
+    runner.py           controlled S0–S7 batch runner
+    collectors.py       controlled live/profile collectors
+    diff.py             artifact tracks and confidence
+    evaluate.py         class detection and attribution metrics
+    site.py             controlled synthetic site and oracle
+  ui/                   React/Vite source
+  extensions/           controlled calibration extensions + control
+  tests/                unit, API, CLI, acquisition, integration
+  docs/                 report, protocol, results, novelty, hosted site
+  install.ps1           Windows bootstrap installer
+  .github/workflows/    CI and release
+</code></pre>
+<h2 id="14-reproduction">14. Reproduction</h2>
+<pre><code class="language-powershell">git clone https://github.com/ryxonix/vestige
+cd vestige
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -e &quot;.[dev]&quot;
+.\.venv\Scripts\python.exe -m playwright install chromium
+.\.venv\Scripts\python.exe -m pytest
+.\.venv\Scripts\python.exe -m vestige
+</code></pre>
+<p>Controlled batches remain available:</p>
+<pre><code class="language-powershell">python -m vestige run --repeats 3
+python -m vestige pair --pair a_dom+e_combined --repeats 3
+</code></pre>
+<p>Real scan from the CLI:</p>
+<pre><code class="language-powershell">python -m vestige inspect &quot;https://chromewebstore.google.com/detail/…&quot;
+python -m vestige scan &quot;https://chromewebstore.google.com/detail/…&quot;
+</code></pre>
+<h2 id="15-closing">15. Closing</h2>
+<p>Vestige makes a narrow phenomenon measurable without pretending to explain intent. The controlled testbed provides the causal calibration; the application applies the same evidence discipline to real extension bundles. The result is a case file a person can read: what the extension did, what survived, which operation removed it, and what the scan did not see.</p>
+<p>Behavior, not intent.</p>
+    <footer>
+      <span>Vestige · behavior, not intent</span>
+      <span>Report v0.2.0 · 12 December 2026</span>
+    </footer>
+  </main>
+</div>
+</body>
+</html>

@@ -3,6 +3,9 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+import threading
+import time
+import webbrowser
 from pathlib import Path
 
 from . import __version__
@@ -118,6 +121,14 @@ def cmd_doctor(args: argparse.Namespace) -> int:
     print(f"root: {ROOT}")
     print(f"data: {data_root()}")
     try:
+        from .app.server import STATIC_ROOT, app_data_root
+
+        print(f"app store: {app_data_root()}")
+        print(f"ui bundle: {'present' if (STATIC_ROOT / 'index.html').exists() else 'MISSING'}")
+    except Exception as exc:
+        ok = False
+        print(f"app: FAILED: {exc}")
+    try:
         from playwright.sync_api import sync_playwright
 
         pw = sync_playwright().start()
@@ -146,6 +157,53 @@ def cmd_doctor(args: argparse.Namespace) -> int:
     return 0 if ok else 1
 
 
+def cmd_setup(args: argparse.Namespace) -> int:
+    """Check and optionally install the runtime pieces a fresh install needs."""
+    import subprocess
+
+    from .app.server import STATIC_ROOT, app_data_root
+    from .real.browser import detect_browsers
+
+    print(f"vestige {__version__}")
+    print(f"app data: {app_data_root()}")
+    print(f"ui bundle: {'present' if (STATIC_ROOT / 'index.html').exists() else 'MISSING'}")
+
+    if args.install_chromium:
+        print("[vestige] installing the managed Playwright Chromium…", flush=True)
+        completed = subprocess.run(
+            [sys.executable, "-m", "playwright", "install", "chromium"],
+            check=False,
+        )
+        if completed.returncode != 0:
+            print(
+                "[vestige] Chromium install failed. Run `python -m playwright install chromium` "
+                "inside the environment that owns Vestige.",
+                file=sys.stderr,
+            )
+            return 1
+
+    browsers = detect_browsers()
+    usable = [browser for browser in browsers if browser.supported and browser.path]
+    print("\nbrowsers:")
+    for browser in browsers:
+        state = "ready" if browser.supported and browser.path else "unavailable"
+        print(
+            f"  {browser.id:12s} {browser.name:20s} {browser.version:24s} {state}"
+        )
+        if not browser.supported:
+            print(f"  {'':12s} {browser.note}")
+
+    if not usable:
+        print(
+            "\nNo supported Chromium browser was found. Install Google Chrome, Edge or Brave, "
+            "or run `vestige setup --install-chromium`.",
+            file=sys.stderr,
+        )
+        return 1
+    print("\nsetup: ok - run `vestige` to open the workbench")
+    return 0
+
+
 def cmd_spike(args: argparse.Namespace) -> int:
     print("[vestige] week-1-style spike: extension A, one repeat", flush=True)
     result = run_all(["a_dom"], repeats=1, headless=not args.headed)
@@ -166,10 +224,191 @@ def cmd_spike(args: argparse.Namespace) -> int:
     return 0 if run["status"] == "ok" else 1
 
 
+def _wait_for_health(url: str, timeout: float = 20.0) -> bool:
+    import urllib.error
+    import urllib.request
+
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        try:
+            with urllib.request.urlopen(url, timeout=1.5) as response:
+                if response.status == 200:
+                    return True
+        except (urllib.error.URLError, OSError):
+            time.sleep(0.2)
+    return False
+
+
+def cmd_app(args: argparse.Namespace) -> int:
+    import uvicorn
+
+    from .app.server import STATIC_ROOT, create_app
+
+    if not (STATIC_ROOT / "index.html").exists():
+        print(
+            "[vestige] UI bundle missing; run `npm install && npm run build` in ui/",
+            file=sys.stderr,
+        )
+        return 1
+    if args.host not in ("127.0.0.1", "localhost"):
+        print(
+            f"[vestige] warning: binding {args.host}; the API has no authentication",
+            file=sys.stderr,
+        )
+
+    url = f"http://{args.host}:{args.port}/"
+    config = uvicorn.Config(
+        create_app(),
+        host=args.host,
+        port=args.port,
+        log_level="warning" if not args.verbose else "info",
+        access_log=args.verbose,
+    )
+    server = uvicorn.Server(config)
+
+    if args.no_window:
+        print(f"[vestige] serving {url}")
+        server.run()
+        return 0
+
+    thread = threading.Thread(target=server.run, name="vestige-api", daemon=True)
+    thread.start()
+    if not _wait_for_health(f"{url}api/health"):
+        print("[vestige] API did not become ready; check the port", file=sys.stderr)
+        server.should_exit = True
+        thread.join(timeout=5)
+        return 1
+
+    window = None
+    try:
+        import webview
+
+        window = webview.create_window(
+            "Vestige",
+            url,
+            width=1440,
+            height=940,
+            min_size=(1080, 700),
+            background_color="#f3efe4",
+        )
+        webview.start()
+    except Exception as exc:
+        print(f"[vestige] native window unavailable ({exc}); opening browser", file=sys.stderr)
+        webbrowser.open(url)
+        try:
+            while thread.is_alive():
+                time.sleep(0.4)
+        except KeyboardInterrupt:
+            pass
+    finally:
+        server.should_exit = True
+        thread.join(timeout=8)
+        if window is not None:
+            try:
+                window.destroy()
+            except Exception:
+                pass
+    return 0
+
+
+def cmd_scan(args: argparse.Namespace) -> int:
+    from .app.server import app_data_root
+    from .real.browser import browser_by_id
+    from .real.scanner import ScanManager, ScanStore
+
+    browser = browser_by_id(args.browser)
+    if not browser.supported:
+        print(f"[vestige] browser unsupported: {browser.note}", file=sys.stderr)
+        return 2
+    store = ScanStore(app_data_root() / "scans")
+    manager = ScanManager(store)
+    scan = manager.submit(
+        args.source,
+        args.browser,
+        {
+            "headless": not args.headed,
+            "trigger_limit": args.limit,
+            "keep_profile": args.keep_profile,
+        },
+    )
+    scan_id = str(scan["id"])
+    print(f"[vestige] scan {scan_id}", flush=True)
+    print(f"[vestige] store {store.root}", flush=True)
+    if not args.quiet:
+        last = ""
+        try:
+            while True:
+                current = store.load(scan_id)
+                line = f"{current.get('progress', 0):3d}%  {current.get('phase', '')}  {current.get('message', '')}"
+                if line != last:
+                    print(line, flush=True)
+                    last = line
+                if current.get("status") not in ("queued", "running"):
+                    break
+                time.sleep(0.7)
+        except KeyboardInterrupt:
+            manager.cancel(scan_id)
+            print("[vestige] cancelling…", file=sys.stderr)
+            while True:
+                current = store.load(scan_id)
+                if current.get("status") not in ("queued", "running"):
+                    break
+                time.sleep(0.4)
+    else:
+        while True:
+            current = store.load(scan_id)
+            if current.get("status") not in ("queued", "running"):
+                break
+            time.sleep(0.5)
+    manager.shutdown()
+    result = store.load(scan_id)
+    summary = result.get("summary") or {}
+    print(
+        json.dumps(
+            {
+                "id": scan_id,
+                "status": result.get("status"),
+                "path": str(store.scan_dir(scan_id)),
+                "report": (result.get("paths") or {}).get("report"),
+                "residual": summary.get("residual_total", 0),
+                "persistent": summary.get("persistent_total", 0),
+                "evicted": summary.get("evicted_total", 0),
+                "requests": summary.get("requests", 0),
+                "warnings": result.get("warnings", []),
+                "error": result.get("error"),
+            },
+            indent=2,
+        )
+    )
+    return 0 if result.get("status") == "complete" else 1
+
+
+def cmd_inspect(args: argparse.Namespace) -> int:
+    import shutil
+    import uuid
+
+    from .app.server import app_data_root
+    from .real.acquire import AcquireError, acquire, capabilities
+
+    token = f"cli-{uuid.uuid4().hex[:8]}"
+    destination = app_data_root() / "inspect" / token
+    try:
+        bundle = acquire(args.source, destination)
+        data = bundle.to_public_dict()
+        data["capabilities"] = capabilities(bundle)
+        print(json.dumps(data, indent=2, default=str))
+        return 0
+    except AcquireError as exc:
+        print(f"[vestige] {exc}", file=sys.stderr)
+        return 2
+    finally:
+        shutil.rmtree(destination, ignore_errors=True)
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="vestige",
-        description="Canary-attributed post-uninstall browser-extension residual-state measurement",
+        description="Local evidence workbench for browser-extension behavior, residue, and eviction",
     )
     parser.add_argument("--version", action="version", version=f"vestige {__version__}")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -240,12 +479,51 @@ def build_parser() -> argparse.ArgumentParser:
 
     doctor = sub.add_parser("doctor", help="check browser and extension prerequisites")
     doctor.set_defaults(func=cmd_doctor)
+
+    setup = sub.add_parser("setup", help="check or install runtime prerequisites")
+    setup.add_argument(
+        "--install-chromium",
+        action="store_true",
+        help="download the managed Playwright Chromium runtime",
+    )
+    setup.set_defaults(func=cmd_setup)
+
+    app = sub.add_parser("app", help="launch the local Vestige application")
+    app.add_argument("--host", default="127.0.0.1", help="bind address (default: 127.0.0.1)")
+    app.add_argument("--port", type=int, default=8787, help="port (default: 8787)")
+    app.add_argument(
+        "--no-window",
+        action="store_true",
+        help="serve the UI without opening a native window",
+    )
+    app.add_argument("--verbose", action="store_true", help="log HTTP requests")
+    app.set_defaults(func=cmd_app)
+
+    scan = sub.add_parser("scan", help="scan one real extension source")
+    scan.add_argument("source", help="folder, CRX/XPI/ZIP file, or Chrome Web Store ID/URL")
+    scan.add_argument("--browser", default="playwright", help="browser id (default: playwright)")
+    scan.add_argument("--headed", action="store_true", help="show the disposable browser")
+    scan.add_argument("--limit", type=int, default=8, help="maximum trigger pages (default: 8)")
+    scan.add_argument(
+        "--keep-profile",
+        action="store_true",
+        help="retain the raw profile after the disk manifest is read",
+    )
+    scan.add_argument("--quiet", action="store_true", help="only print the final JSON")
+    scan.set_defaults(func=cmd_scan)
+
+    inspect = sub.add_parser("inspect", help="read an extension bundle without scanning")
+    inspect.add_argument("source", help="folder, CRX/XPI/ZIP file, or Chrome Web Store ID/URL")
+    inspect.set_defaults(func=cmd_inspect)
     return parser
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
-    args = parser.parse_args(argv)
+    raw = list(sys.argv[1:] if argv is None else argv)
+    if not raw:
+        raw = ["app"]
+    args = parser.parse_args(raw)
     try:
         return args.func(args)
     except KeyboardInterrupt:

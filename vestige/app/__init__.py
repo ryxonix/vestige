@@ -1,0 +1,1 @@
+"""Vestige desktop application package."""

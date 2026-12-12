@@ -1,174 +1,202 @@
 # Vestige
 
-**Canary-attributed measurement of post-uninstall browser-extension residual state.**
+**A local evidence workbench for browser-extension behavior, residue, and eviction.**
 
-Vestige is a controlled testbed for a narrow forensic question:
+Vestige scans a real browser extension in a disposable Chromium profile. It records what the extension does while installed, removes it through the browser, and shows what survives reloads, restarts, and a ladder of selective cleanup operations.
 
-> After a Chromium MV3 extension is removed, which extension-originated artifacts survive which recovery operations?
+It is not a risk score and not a malware scanner. It is an evidence ledger:
 
-Chromium already documents that extension changes to a loaded site can persist after removal. Vestige does **not** claim to discover that phenomenon. It makes it measurable.
+> What did this extension write, where did it live, when was it last observed, and which cleanup operation actually removed it?
 
-The build includes a working measurement feature that is not just a storage snapshot:
+![Vestige case file](docs/assets/case-file.jpg)
 
-- **Page-derived, per-writer canary lineage.** The synthetic page exposes one random canary per active extension. Controlled extensions copy only their own canary into namespaced page-origin containers. The page itself never writes it to mutable storage. Attribution therefore does not depend on trusting an extension's self-report.
-- **Recovery-stage differential matrix.** Each run passes through `S0` baseline, `S1` installed, `S2` triggered, `S3` removed/live tab, `S4` reload, `S5` tab reopen, `S6` browser restart, selective operations `S7a`-`S7d`, and `S7` all-site-data clear + reload.
-- **Selective eviction ladder.** `S7a` clears cookies only; `S7b` clears localStorage + IndexedDB; `S7c` unregisters service workers; `S7d` clears CacheStorage only. Applied cumulatively in this fixed order, this identifies the first operation after which each artifact class disappears, instead of treating "clear everything" as one undifferentiated stage.
-- **Dual-extension writer attribution.** Two controlled extensions run in the same profile with independent page-derived canaries. A residual track is assigned only when exactly one active writer's canary appears, which separates writers even when they claim the same artifact class.
-- **Live-orphan probe.** At `S3` the collector reads a page-world heartbeat, waits 1.15 seconds after the extension target is gone, reads it again, and records the delta. A positive delta is residual execution, not just data at rest.
-- **Oracle-separated attribution.** Extension-emitted oracle events are never read by the storage collector. They are attached only after snapshots are frozen, for confidence support and evaluation; they are not used to discover artifacts.
-- **Control calibration.** A no-write control extension with the same permissions and oracle path measures false positives.
-- **Confidence tiers.** Confirmed requires namespace + run id + canary + oracle agreement; probable requires namespace + run id + canary; possible has only one signal.
+## What it does
 
-## What was actually verified
+- **Scans real extensions.** Unpacked folder, `.crx`, `.zip`/`.xpi`, or a Chrome Web Store ID/URL.
+- **Uses a fresh profile.** Every case gets its own profile inside the case directory. Your daily browser profile is never opened or modified.
+- **Records behavior.** Page visits, network attempts, DOM mutations, storage writes, service-worker starts, screenshots, and injected page state.
+- **Measures residue.** The same pages are read again after removal, then across the selective eviction ladder. The controlled testbed additionally exercises reloads, tab restarts, and browser restarts.
+- **Explains eviction.** `S7a` cookies only, `S7b` localStorage + IndexedDB, `S7c` service-worker unregister, `S7d` CacheStorage only, then `S7` all site data. The ledger names the first operation after which each object was absent.
+- **Shows coverage and confidence.** A quiet scan is not presented as a clean verdict. The case page says what was exercised and what was not observed.
+- **Exports the case.** Standalone HTML report, raw JSON, screenshots, and an evidence ZIP.
 
-The harness was exercised on Chrome for Testing 160.0.8195.19 / Playwright Chromium 1.66:
+The headline measured result in the controlled testbed: unregistering a service worker removes its registration but **not** its CacheStorage. The cache survives until an explicit cache clear.
 
-- `Extensions.loadUnpacked` installed each extension at runtime.
-- `Extensions.uninstall({id})` removed it cleanly with no confirmation dialog and left the tab open.
-- **18/18 runs** completed across 6 extensions x 3 repeats in the canonical batch.
-- The central measured result: DOM/injected-script state died at reload; localStorage, IndexedDB, cookies, service-worker registration and CacheStorage survived reload, tab reopen and browser restart; all extension residuals were gone after the final site-data clear + reload.
-- The eviction ladder separated the cleanup operations: cookies fell at `S7a`, localStorage/IndexedDB at `S7b`, the service-worker registration at `S7c`, and CacheStorage still survived the unregister and only fell at `S7d`.
-- The live-orphan probe observed A at +4/+5/+5 ticks and E at +4/+5/+4 ticks after removal. Both stopped at reload.
-- Class detection was 45/45 expected classes with 0 false positives, 0 control false positives, 66/66 canary-attributed strong tracks, 60/66 oracle-supported strong tracks, and repeat Jaccard **1.00**.
-- In a dual-attribution batch (`20261211-135312`, 2 overlapping-class pairs x 3 repeats), 81/81 strong tracks were assigned to exactly one writer (purity 1.00); 36 of them were in classes claimed by both writers, where class-only attribution is ambiguous.
+## Install
 
-The measured matrix is documented in [`docs/RESULTS.md`](docs/RESULTS.md). The canonical raw batch is `data/batches/20261211-134633/` and the dual batch is `data/batches/20261211-135312/`; open `report/report.html` in either for the evidence ledger.
+### pipx (recommended)
 
-The repository's `data/` directory is intentionally ignored; each batch contains its own raw evidence.
-
-## Hosted reports
-
-- Landing page: <https://ryxonix.github.io/vestige/>
-- Canonical batch report: <https://ryxonix.github.io/vestige/reports/canonical/report.html>
-- Dual-attribution report: <https://ryxonix.github.io/vestige/reports/dual/report.html>
-
-The static site is served from `docs/` on `main`. Raw batch data stays under
-`data/` and is not committed; the report files and their JSON/CSV evidence are
-copied into `docs/reports/`.
-
-## Quick start
+Requires Python 3.11+ and Git.
 
 ```powershell
-cd F:\vestige
+pipx install "git+https://github.com/ryxonix/vestige"
+vestige setup --install-chromium
+vestige
+```
+
+`vestige` with no arguments opens the native desktop window. If pywebview is unavailable, it opens the same UI in your system browser. The UI is prebuilt; Node is not required.
+
+Already have Chrome, Edge or Brave? `vestige setup` will detect it, and you can skip the Chromium download.
+
+### One-command installer
+
+```powershell
+irm https://raw.githubusercontent.com/ryxonix/vestige/main/install.ps1 | iex
+```
+
+The installer bootstraps pipx, installs the latest `main`, and prepares the managed Chromium runtime.
+
+### Releases
+
+Download the wheel from [Releases](https://github.com/ryxonix/vestige/releases), then:
+
+```powershell
+pipx install path\to\vestige-0.2.0-py3-none-any.whl
+vestige setup --install-chromium
+```
+
+### From source
+
+```powershell
+git clone https://github.com/ryxonix/vestige
+cd vestige
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -e ".[dev]"
 .\.venv\Scripts\python.exe -m playwright install chromium
-.\.venv\Scripts\python.exe -m vestige doctor
-.\.venv\Scripts\python.exe -m vestige spike
-.\.venv\Scripts\python.exe -m vestige run --repeats 3
-.\.venv\Scripts\python.exe -m vestige pair --pair a_dom+e_combined --pair b_storage+e_combined --repeats 3
+.\.venv\Scripts\python.exe -m vestige
 ```
 
-The full run takes several minutes because every extension gets two fresh browser launches (S0-S5 and S6-S7). Use `--repeats 3` for the canonical reproducibility batch. The report is written to:
+## Browser support
+
+| Browser | Status |
+|---|---|
+| Google Chrome, Chromium, Microsoft Edge, Brave, Opera, Vivaldi | Supported through Playwright + CDP |
+| Managed Chromium | Supported and recommended; installed by `vestige setup --install-chromium` |
+| Mozilla Firefox | Detected; experimental adapter is not shipped in 0.2.0 |
+| Safari | Unsupported |
+
+Chrome and the managed Playwright Chromium were exercised end to end. The remaining Chromium-family entries use the same path but were not independently verified in this build.
+
+## A scan, end to end
 
 ```text
-data/batches/<batch-id>/report/report.html
+01 Prepare extension      copy bundle, parse manifest, hash the tree
+02 Launch browser         fresh profile, loopback-only host mapping
+03 Capture baseline       pages before installation
+04 Install extension      CDP Extensions.loadUnpacked, worker check
+05 Run declared pages     synthesized from match patterns, trigger clicked
+06 Uninstall extension    CDP Extensions.uninstall
+07 Collect residue        same pages, no extension
+08 Selective eviction     S7a cookies · S7b web storage · S7c worker · S7d cache · S7 all
+09 Disk evidence          file-presence manifest, then profile deleted
+10 Build report           ledger frozen, HTML/JSON evidence written
 ```
 
-Useful commands:
+Every trigger page is generated locally from the extension's declared match patterns. Hostnames are mapped to `127.0.0.1`; HTTP and HTTPS listeners serve synthetic pages. A `run_id` and canary query parameter are appended so writes can be tied to the case, not to a real site.
+
+### The provenance ledger
+
+Each artifact carries a stable ID, type, origin, container, key, value hash, first-seen stage, last-seen stage, eviction stage, status, and confidence. This joins behavior, origin, survival, and eviction in one record. Controlled canary runs add per-writer attribution and oracle support; real scans use direct observation and state their coverage.
+
+- `persistent`: still present after the final clear
+- `residual`: present after uninstall
+- `evicted`: observed after uninstall, then removed by a cleanup stage
+- `observed`: seen while active but not a residual
+- `reference`: profile metadata, excluded from residual counts
+
+## Interface
+
+Five routes: **Overview**, **New scan**, **Archive**, **Case file**, **Settings**.
+
+The case file streams the ten-stage pipeline live, then becomes the evidence view: reading, eviction ladder, artifacts, network, storage writes, page changes, disk, screens, and run log. Artifact rows open a drawer with the survival trail, provenance, value hash, preview, and metadata.
+
+The design system is called **Evidence Ledger**: warm paper, ink, rust, hairline rules, IBM Plex Sans/Mono, tabular numerals, dense tables, and 120–180 ms motion. No gradients, glass, emoji, or decorative charts.
+
+![Artifact ledger](docs/assets/artifact-ledger.jpg)
+
+![New scan](docs/assets/new-scan.jpg)
+
+## Safety boundary
+
+- Chromium runs with `--host-resolver-rules=MAP * 127.0.0.1`; extension traffic does not reach the public internet.
+- The trigger server serves generated pages locally and never proxies.
+- Each scan uses a new profile under the case directory, never the daily profile.
+- The raw profile is deleted by default after the disk manifest is read; `--keep-profile` retains it.
+- Artifact previews are bounded; no credentials are intentionally collected.
+- Results describe behavior in a synthetic environment, not intent or safety.
+
+An extension can still detect the environment, and a low-coverage scan is not proof of inactivity. The UI says so in the case file.
+
+## Novelty and measured evidence
+
+Vestige's contribution is the **provenance ledger** with stage-level eviction and explicit coverage, validated by a controlled testbed:
+
+- 18/18 controlled runs, 45/45 expected artifact classes, 0 control false positives, repeat Jaccard 1.00.
+- 66 strong residual tracks; 60 confirmed, 6 probable, 0 unattributed.
+- Dual-writer batch: 81/81 tracks assigned to a unique writer, purity 1.00, including 36 tracks in classes claimed by both writers.
+- Eviction ordering: cookies `S7a`, localStorage/IndexedDB `S7b`, service-worker registration `S7c`, CacheStorage `S7d`, nothing after `S7`.
+
+Read the full [project report](docs/REPORT.md), [measured results](docs/RESULTS.md), [protocol](docs/PROTOCOL.md), and [novelty position](docs/NOVELTY.md).
+
+Hosted pages:
+
+- <https://ryxonix.github.io/vestige/>
+- <https://ryxonix.github.io/vestige/report.html>
+- <https://ryxonix.github.io/vestige/reports/canonical/report.html>
+- <https://ryxonix.github.io/vestige/reports/dual/report.html>
+
+## CLI
+
+| Command | Purpose |
+|---|---|
+| `vestige` | Open the workbench. |
+| `vestige setup [--install-chromium]` | Check or install browser prerequisites. |
+| `vestige app [--no-window] [--port 8787]` | Serve the local app. |
+| `vestige inspect <source>` | Read a bundle and print manifest facts without scanning. |
+| `vestige scan <source> [--browser playwright] [--keep-profile]` | Run one real scan from the terminal. |
+| `vestige run [--repeats 3]` | Run the controlled S0–S7 batch. |
+| `vestige pair --pair a_dom+e_combined --repeats 3` | Run a dual-writer controlled batch. |
+| `vestige report --batch latest` | Render a controlled batch report. |
+| `vestige doctor` | Check the local install. |
+
+## Data and privacy
+
+App data lives in `%LOCALAPPDATA%\Vestige` by default. Override it with `VESTIGE_APP_DATA`. A scan directory contains `scan.json`, `events.jsonl`, `evidence/`, `source/`, screenshots, and `report.html`. Profiles are deleted unless retention is requested. Nothing is uploaded by Vestige.
+
+## Development
 
 ```powershell
-python -m vestige list
-python -m vestige run --extensions a_dom,b_storage --repeats 3
-python -m vestige pair --pair a_dom+e_combined --repeats 3
-python -m vestige report --batch latest
-python -m vestige status --batch latest
-python -m vestige run --headed --extensions e_combined
+# UI
+cd ui
+npm ci
+npm run build
+
+# Python
+cd ..
+.\.venv\Scripts\python.exe -m pytest
+$env:VESTIGE_INTEGRATION = "1"
+.\.venv\Scripts\python.exe -m pytest tests/test_real_scan_integration.py -q
 ```
 
-## Recovery stages
+The UI build writes to `vestige/app/static` and is committed so a pip/pipx install needs no Node. CI builds the UI before running tests; the release workflow attaches sdist, wheel, checksums, and `install.ps1`.
 
-| Stage | Operation | Question |
-|---|---|---|
-| S0 | Fresh profile, no extension, load site | What is site-native baseline state? |
-| S1 | Install extension, load site, idle | Did installation alone change anything? |
-| S2 | Trigger controlled behavior | What did the extension write or inject? |
-| S3 | Remove extension, same tab open | What survives immediately, and is code still running? |
-| S4 | Reload page | Which effects are tab-scoped versus origin-scoped? |
-| S5 | Close and reopen tab | Does the artifact survive tab lifetime? |
-| S6 | Close and relaunch browser | Does it persist to disk? |
-| S7a | Clear cookies only, reload | Do cookies outlive all other recovery operations? |
-| S7b | Clear localStorage + IndexedDB, reload | What does clearing web storage remove? |
-| S7c | Unregister service workers, reload | Does unregistering leave the cached payload behind? |
-| S7d | Clear CacheStorage only, reload | Is CacheStorage independent of the worker registration? |
-| S7 | Clear all remaining site data, reload | Does a standard cleanup operation remove whatever remains? |
-
-## Controlled extensions
-
-| Extension | Residual mechanisms |
-|---|---|
-| `a_dom` | DOM marker, page-world heartbeat, live orphan |
-| `b_storage` | `localStorage`, IndexedDB |
-| `c_cookie` | Script cookie, HttpOnly cookie via `chrome.cookies` |
-| `d_sw` | Site-served service worker registration, CacheStorage |
-| `e_combined` | A + B + C + D |
-| `control` | Same permissions/oracle path, no persistent writes |
-
-## Canary record format
-
-Each active extension receives a different random `run_id`-scoped canary from
-the synthetic page's canary map. A single-extension run has one canary; a dual
-run has two. Extension A marker example:
-
-```json
-{
-  "type": "dom_node",
-  "origin": "http://127.0.0.1:8765",
-  "container": "div",
-  "key": "#vstg-a-marker",
-  "value_preview": "{\"attrs\":{\"data-canary\":\"VSTG-A-...\",\"data-run-id\":\"...\"}}",
-  "metadata": {"selector": "#vstg-a-marker"},
-  "value_hash": "sha256:..."
-}
-```
-
-The classifier checks each active writer's canary and the shared run id in the
-artifact blob. Baseline artifacts first seen at `S0` are always marked
-`unattributed`. The matrix counts at most one hit per artifact class, per
-writer, per run, per stage. In a dual run, a track with no canary or more than
-one active canary is not assigned to a writer and cannot enter the strong
-matrix.
-
-## Repository layout
+Repository map:
 
 ```text
 vestige/
-  vestige/
-    browser.py      runtime extension install/removal, recovery operations
-    collectors.py   live browser + profile manifest collectors
-    diff.py         artifact tracks, confidence, persistence + eviction matrices
-    evaluate.py     class detection, control calibration, attribution metrics
-    report.py       static HTML, JSON and CSV report
-    runner.py       S0-S7 orchestration and dual-extension runs
-    site.py         synthetic site and oracle endpoint
-  extensions/       five test extensions + no-write control
-  tests/            classifier, persistence and site tests
-  scripts/          demo launcher and diagnostic helpers
-  docs/             protocol, threat model, novelty position, measured results
-  docs/reports/     static copies of the measured HTML reports and evidence
-  docs/index.html   GitHub Pages landing page
+  vestige/app/        FastAPI server and compiled UI
+  vestige/real/       intake, triggers, browser, scan pipeline, report
+  ui/                 React/Vite source
+  extensions/         controlled calibration extensions
+  tests/              unit, API, CLI, acquisition, integration
+  docs/               report, protocol, results, novelty, hosted site
+  install.ps1         Windows bootstrap installer
 ```
 
-## Technical notes
+## Limitations
 
-- Playwright disables extensions by default. The launcher passes `ignore_default_args=["--disable-extensions"]`; without that, `Extensions.loadUnpacked` installs the extension but its content scripts never run.
-- Extensions are installed **after** browser launch with CDP `Extensions.loadUnpacked`, not with `--load-extension`. On Chrome 160, `Extensions.uninstall` rejects a command-line extension as "not an unpacked extension".
-- `Extensions.loadUnpacked` requires `--enable-unsafe-extension-debugging` and a pipe-based DevTools connection. Playwright uses a pipe.
-- Service workers require a secure context; `http://127.0.0.1` is treated as potentially trustworthy.
-- The test service worker is **site-served**. Chromium MV3 cannot fabricate an arbitrary worker script the way Firefox's old API could; the residual being measured is the registration and its CacheStorage. This limitation is explicit in the report.
+Vestige cannot cover a full user journey, cannot prove absence of behavior, and does not classify intent. Trigger pages are synthetic. The eviction ladder is cumulative and ordered, not an independence proof. Disk evidence is a file-presence manifest; cookies are read live, not decrypted from disk. Firefox and Safari scanning are not shipped. See the [report](docs/REPORT.md) for the complete list.
 
-## Scope and ethics
+## License
 
-- Chromium only; controlled extensions; synthetic local origin.
-- No real credentials, personal data, production sites, or remote exfiltration.
-- No malware or malicious-intent classification.
-- Results do not generalize to arbitrary Chrome Web Store extensions.
-- The canary proves controlled propagation, not intent.
-
-## Tests
-
-```powershell
-.\.venv\Scripts\python.exe -m pytest
-```
-
-The unit tests cover confidence tiers, baseline exclusion, persistence classes, selective eviction ordering, per-run matrix counting, dual-extension canary attribution, and the synthetic site/oracle endpoint.
+MIT. Controlled research remains part of the project as calibration, not as the only mode.

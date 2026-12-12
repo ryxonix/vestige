@@ -2,4 +2,10 @@
 __pycache__/
 *.pyc
 .pytest_cache/
+.egg-info/
+*.egg-info/
+build/
+dist/
 data/
+ui/node_modules/
+ui/dist/

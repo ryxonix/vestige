@@ -1,3 +1,3 @@
-"""Vestige: canary-attributed browser-extension residual-state forensics."""
+"""Vestige: a local evidence workbench for browser extensions."""
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"

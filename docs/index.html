@@ -3,76 +3,239 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Vestige — measured reports</title>
+  <title>Vestige — extension evidence workbench</title>
+  <meta name="theme-color" content="#15171c">
   <style>
-    :root { --ink:#17202a; --muted:#5b6b7b; --line:#d9e2ec; --blue:#1769aa; }
+    :root {
+      --paper:#f3efe4; --paper-deep:#ece6d7; --panel:#faf7ee;
+      --ink:#15171c; --ink-2:#34383f; --muted:#6c6c67; --faint:#98958b;
+      --rule:#d8d2c2; --rule-strong:#bdb6a4;
+      --rust:#b4472d; --rust-deep:#8c3421; --rust-wash:#f6e8e1;
+      --green:#47684f;
+      --sans:"IBM Plex Sans","Segoe UI",system-ui,sans-serif;
+      --mono:"IBM Plex Mono","Cascadia Mono",Consolas,monospace;
+    }
     * { box-sizing:border-box; }
-    body { font:16px/1.6 system-ui, -apple-system, Segoe UI, sans-serif; color:var(--ink); max-width:900px; margin:3rem auto; padding:0 1.25rem 4rem; }
-    h1 { letter-spacing:-.02em; margin-bottom:.2rem; }
-    h2 { margin-top:2.2rem; border-bottom:1px solid var(--line); padding-bottom:.4rem; }
-    p { color:#334155; }
-    .muted { color:var(--muted); }
-    .cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:.8rem; margin:1.2rem 0; }
-    .card { border:1px solid var(--line); border-radius:.6rem; padding:.9rem 1rem; background:#fbfdff; }
-    .card .n { font-size:1.5rem; font-weight:700; }
-    .card .l { color:var(--muted); font-size:.8rem; text-transform:uppercase; letter-spacing:.05em; }
-    a { color:var(--blue); }
-    table { border-collapse:collapse; width:100%; margin:.8rem 0 1.2rem; font-size:.95rem; }
-    th, td { border:1px solid var(--line); padding:.5rem .6rem; text-align:left; vertical-align:top; }
-    th { background:#f2f6fa; }
-    .btn { display:inline-block; margin:.25rem .5rem .25rem 0; padding:.55rem .85rem; background:var(--blue); color:white; border-radius:.4rem; text-decoration:none; }
-    footer { margin-top:3rem; border-top:1px solid var(--line); padding-top:1rem; color:var(--muted); font-size:.85rem; }
+    body {
+      margin:0; color:var(--ink); background:var(--paper);
+      font:400 15px/1.6 var(--sans); -webkit-font-smoothing:antialiased;
+    }
+    a { color:var(--rust-deep); text-decoration-thickness:1px; text-underline-offset:2px; }
+    a:hover { color:var(--rust); }
+    .top {
+      display:flex; align-items:center; justify-content:space-between; gap:24px;
+      padding:14px 28px; border-bottom:1px solid var(--ink); background:var(--paper-deep);
+      font:500 9px/1.5 var(--mono); letter-spacing:.12em; text-transform:uppercase;
+    }
+    .brand { display:flex; align-items:center; gap:12px; color:var(--ink); text-decoration:none; }
+    .mark { display:grid; place-items:center; width:30px; height:30px; border:1px solid var(--ink); font:600 15px/1 var(--mono); }
+    .mark b { color:var(--rust); }
+    .brand span span { display:block; font:400 7px/1.5 var(--mono); color:var(--muted); letter-spacing:.16em; }
+    .top nav { display:flex; gap:18px; }
+    .top nav a { color:var(--muted); text-decoration:none; }
+    .top nav a:hover { color:var(--rust); }
+    .shell { max-width:1120px; margin:0 auto; padding:70px 28px 90px; }
+    .kicker { font:600 9px/1.5 var(--mono); letter-spacing:.14em; text-transform:uppercase; color:var(--rust); }
+    h1 {
+      max-width:900px; margin:12px 0 18px;
+      font-size:clamp(42px,7vw,82px); line-height:.98; letter-spacing:-.04em; font-weight:600;
+    }
+    .lede { max-width:720px; font-size:18px; line-height:1.55; color:var(--ink-2); }
+    .lede strong { color:var(--ink); }
+    .hero {
+      display:grid; grid-template-columns:minmax(0,1.2fr) minmax(280px,.8fr);
+      gap:48px; align-items:end; margin-bottom:38px;
+    }
+    .install { border:1px solid var(--ink); background:var(--panel); }
+    .install-head { padding:8px 12px; border-bottom:1px solid var(--rule); font:600 8px/1.4 var(--mono); letter-spacing:.12em; text-transform:uppercase; color:var(--muted); display:flex; justify-content:space-between; }
+    .install pre { margin:0; padding:12px; overflow-x:auto; font:11px/1.65 var(--mono); color:var(--ink-2); }
+    .install-note { padding:9px 12px; border-top:1px solid var(--rule); font-size:10.5px; color:var(--muted); }
+    .actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:14px; }
+    .btn {
+      display:inline-flex; align-items:center; gap:8px; padding:9px 12px;
+      border:1px solid var(--ink); background:var(--ink); color:var(--paper);
+      font:500 11px/1.4 var(--sans); text-decoration:none;
+      transition:background-color 130ms ease, color 130ms ease, transform 140ms cubic-bezier(.2,.7,.2,1);
+    }
+    .btn:active { transform:scale(.985); }
+    .btn.secondary { background:transparent; color:var(--ink); }
+    .btn.secondary:hover { background:var(--paper-deep); }
+    .btn.rust { background:var(--rust); border-color:var(--rust); color:#fff; }
+    .btn.rust:hover { background:var(--rust-deep); }
+    .shot { display:block; width:100%; height:auto; border:1px solid var(--rule-strong); background:var(--panel); }
+    .shot-caption { margin-top:7px; font:400 9px/1.5 var(--mono); color:var(--faint); display:flex; justify-content:space-between; gap:12px; }
+    section { margin-top:64px; }
+    h2 { margin:0 0 14px; padding-top:18px; border-top:1px solid var(--ink); font-size:26px; line-height:1.2; letter-spacing:-.02em; }
+    h3 { margin:24px 0 8px; font-size:16px; }
+    p { max-width:760px; color:var(--ink-2); }
+    .stats { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); border:1px solid var(--rule-strong); background:var(--panel); }
+    .stat { padding:14px 15px; border-right:1px solid var(--rule); }
+    .stat:last-child { border-right:0; }
+    .stat .n { font:600 30px/1.1 var(--mono); letter-spacing:-.04em; }
+    .stat .n.rust { color:var(--rust); }
+    .stat .l { margin-top:3px; font:500 8px/1.5 var(--mono); letter-spacing:.1em; text-transform:uppercase; color:var(--muted); }
+    .grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:18px; }
+    .grid .item { border-top:1px solid var(--rule-strong); padding-top:10px; }
+    .grid h3 { margin:0 0 5px; font-size:13px; }
+    .grid p { margin:0; font-size:12px; color:var(--muted); }
+    table { width:100%; border-collapse:collapse; margin:14px 0 20px; font:11px/1.5 var(--mono); border-top:1px solid var(--ink); border-bottom:1px solid var(--ink); }
+    th { padding:7px 8px; border-bottom:1px solid var(--ink); text-align:left; font:600 8px/1.4 var(--mono); letter-spacing:.1em; text-transform:uppercase; color:var(--muted); }
+    td { padding:7px 8px; border-bottom:1px solid var(--rule); color:var(--ink-2); }
+    tr:last-child td { border-bottom:0; }
+    code { font:0.88em/1.5 var(--mono); background:var(--paper-deep); padding:1px 4px; }
+    .note { border-left:2px solid var(--rust); background:var(--rust-wash); padding:10px 13px; font-size:12px; color:var(--ink-2); max-width:760px; }
+    footer { margin-top:70px; padding-top:14px; border-top:1px solid var(--ink); display:flex; justify-content:space-between; gap:20px; flex-wrap:wrap; font:400 9px/1.6 var(--mono); color:var(--faint); }
+    @media (max-width:900px) {
+      .hero { grid-template-columns:1fr; gap:24px; }
+      .stats { grid-template-columns:repeat(2,1fr); }
+      .stat:nth-child(2) { border-right:0; }
+      .stat:nth-child(1), .stat:nth-child(2) { border-bottom:1px solid var(--rule); }
+      .grid { grid-template-columns:1fr; }
+      .shell { padding:44px 18px 64px; }
+      .top { padding:12px 18px; }
+      .top nav { display:none; }
+    }
   </style>
 </head>
 <body>
-  <h1>Vestige</h1>
-  <p class="muted">Canary-attributed measurement of post-uninstall browser-extension residual state — Chromium MV3, controlled extensions, synthetic local origin.</p>
+<header class="top">
+  <a class="brand" href="./index.html">
+    <span class="mark">V<b>/</b></span>
+    <span>Vestige<span>Extension evidence</span></span>
+  </a>
+  <nav>
+    <a href="./report.html">Report</a>
+    <a href="./RESULTS.md">Results</a>
+    <a href="./PROTOCOL.md">Protocol</a>
+    <a href="https://github.com/ryxonix/vestige">GitHub</a>
+  </nav>
+</header>
 
-  <div class="cards">
-    <div class="card"><div class="n">24/24</div><div class="l">runs completed</div></div>
-    <div class="card"><div class="n">1.00</div><div class="l">class F1</div></div>
-    <div class="card"><div class="n">0</div><div class="l">control false positives</div></div>
-    <div class="card"><div class="n">81/81</div><div class="l">dual tracks attributed</div></div>
+<div class="shell">
+  <div class="hero">
+    <div>
+      <div class="kicker">Local evidence workbench · v0.2.0</div>
+      <h1>See what an extension leaves behind.</h1>
+      <p class="lede">
+        Vestige runs a real browser extension in a disposable Chromium profile,
+        records what it does, removes it, and measures what survives each cleanup
+        operation. <strong>Behavior, not intent.</strong>
+      </p>
+    </div>
+    <div>
+      <div class="install">
+        <div class="install-head"><span>Install</span><span>Windows · Python 3.11+</span></div>
+        <pre>pipx install "git+https://github.com/ryxonix/vestige"
+vestige setup --install-chromium
+vestige</pre>
+        <div class="install-note">Prebuilt UI. No Node required. Your daily browser profile is never opened.</div>
+      </div>
+      <div class="actions">
+        <a class="btn rust" href="./report.html">Read the project report</a>
+        <a class="btn secondary" href="https://github.com/ryxonix/vestige">Source</a>
+      </div>
+    </div>
   </div>
 
-  <h2>Measured reports</h2>
-  <p>
-    <a class="btn" href="reports/canonical/report.html">Canonical batch report</a>
-    <a class="btn" href="reports/dual/report.html">Dual-attribution report</a>
-  </p>
-  <table>
-    <thead><tr><th>Batch</th><th>Design</th><th>Result</th></tr></thead>
-    <tbody>
-      <tr>
-        <td><code>20261211-134633</code></td>
-        <td>6 extensions × 3 repeats</td>
-        <td>18/18 runs; 45/45 expected classes; 0 false positives; Jaccard 1.00</td>
-      </tr>
-      <tr>
-        <td><code>20261211-135312</code></td>
-        <td>2 overlapping-class pairs × 3 repeats</td>
-        <td>6/6 runs; 81/81 strong tracks assigned to one writer; purity 1.00</td>
-      </tr>
-    </tbody>
-  </table>
+  <a href="./assets/case-file.jpg" title="Open the full case-file screenshot">
+    <img class="shot" src="./assets/case-file.jpg" alt="Vestige case file showing the ten-stage pipeline, evidence reading, eviction ladder, and artifact ledger">
+  </a>
+  <div class="shot-caption">
+    <span>Case file · artifacts after uninstall · eviction ladder</span>
+    <span>Click to enlarge</span>
+  </div>
 
-  <h2>Key measured ordering</h2>
-  <table>
-    <thead><tr><th>Artifact class</th><th>Evicted at</th><th>Operation</th></tr></thead>
-    <tbody>
-      <tr><td>cookie</td><td><code>S7a</code></td><td>cookies only</td></tr>
-      <tr><td>localStorage / IndexedDB</td><td><code>S7b</code></td><td>localStorage + IndexedDB</td></tr>
-      <tr><td>service-worker registration</td><td><code>S7c</code></td><td>service-worker unregister</td></tr>
-      <tr><td>CacheStorage</td><td><code>S7d</code></td><td>CacheStorage only</td></tr>
-    </tbody>
-  </table>
-  <p class="muted">Unregistering the service worker removed the registration but left its CacheStorage intact until the explicit cache clear. Operations are cumulative in this fixed order, so eviction stages are ordered minimal stages, not independence proofs.</p>
+  <section>
+    <h2>What the app does</h2>
+    <div class="grid">
+      <div class="item">
+        <h3>Real intake</h3>
+        <p>Folder, CRX, ZIP/XPI, or Chrome Web Store ID/URL. Manifest facts, tree hash, permissions, localisation, and capability labels.</p>
+      </div>
+      <div class="item">
+        <h3>Ten-stage scan</h3>
+        <p>Fresh profile, baseline, install, synthetic trigger pages, uninstall, residue, selective eviction, disk manifest, report.</p>
+      </div>
+      <div class="item">
+        <h3>Provenance ledger</h3>
+        <p>Origin, first seen, last seen, eviction stage, value hash, and a survival trail for every captured object.</p>
+      </div>
+      <div class="item">
+        <h3>Coverage, not verdicts</h3>
+        <p>Worker starts, mutations, storage writes, requests, and warnings are shown next to the result. Quiet does not mean clean.</p>
+      </div>
+      <div class="item">
+        <h3>Selective eviction</h3>
+        <p>Cookies, web storage, worker registration, and CacheStorage are removed by separate operations, in a fixed order.</p>
+      </div>
+      <div class="item">
+        <h3>Exportable evidence</h3>
+        <p>Standalone HTML report, JSON, screenshots, and a ZIP. Profiles are deleted by default after the disk manifest is read.</p>
+      </div>
+    </div>
+  </section>
 
-  <h2>Source and documentation</h2>
-  <p>See the repository <a href="https://github.com/ryxonix/vestige">README</a> for the protocol, novelty position, limitations and reproduction commands.</p>
+  <section>
+    <h2>Measured, not asserted</h2>
+    <div class="stats">
+      <div class="stat"><div class="n">18/18</div><div class="l">controlled runs completed</div></div>
+      <div class="stat"><div class="n">45/45</div><div class="l">expected classes detected</div></div>
+      <div class="stat"><div class="n">0</div><div class="l">control false positives</div></div>
+      <div class="stat"><div class="n rust">1.00</div><div class="l">repeat Jaccard · attribution purity</div></div>
+    </div>
+    <p>
+      The controlled testbed establishes the method. Dual-writer runs assigned
+      81/81 strong tracks to exactly one writer, including 36 tracks in classes
+      claimed by both writers.
+    </p>
+
+    <h3>Eviction ordering</h3>
+    <table>
+      <thead><tr><th>Artifact class</th><th>Evicted at</th><th>Operation</th><th>Still present before</th></tr></thead>
+      <tbody>
+        <tr><td>cookie</td><td><code>S7a</code></td><td>cookies only</td><td>6 / 6 runs</td></tr>
+        <tr><td>localStorage / IndexedDB</td><td><code>S7b</code></td><td>localStorage + IndexedDB</td><td>6 / 6 runs</td></tr>
+        <tr><td>service-worker registration</td><td><code>S7c</code></td><td>service-worker unregister</td><td>6 / 6 runs</td></tr>
+        <tr><td>CacheStorage</td><td><code>S7d</code></td><td>CacheStorage only</td><td>6 / 6 runs</td></tr>
+        <tr><td>all classes</td><td><code>S7</code></td><td>all site data</td><td>0 / 6 runs</td></tr>
+      </tbody>
+    </table>
+    <p class="note">
+      Unregistering the service worker removed the registration but left its
+      CacheStorage intact until the explicit cache clear. Operations are
+      cumulative in this fixed order, so eviction stages are ordered minimal
+      stages, not independence proofs.
+    </p>
+  </section>
+
+  <section>
+    <h2>Evidence, end to end</h2>
+    <p>
+      Each case gets a fresh profile and a synthetic set of pages generated from
+      the extension's declared match patterns. All hostnames resolve to
+      <code>127.0.0.1</code>; the local HTTP/HTTPS trigger server never forwards
+      traffic. The case page streams the pipeline live, then becomes the ledger:
+      artifacts, requests, storage writes, page changes, disk evidence,
+      screenshots, and the run log.
+    </p>
+    <a href="./assets/artifact-ledger.jpg" title="Open the full artifact ledger screenshot">
+      <img class="shot" src="./assets/artifact-ledger.jpg" alt="Vestige artifact ledger with status and type filters, origins, first-seen stages, eviction stages, and survival trails">
+    </a>
+    <div class="shot-caption">
+      <span>Artifact ledger · 17 captured objects · filter by status or type</span>
+      <span>Click to enlarge</span>
+    </div>
+    <p style="margin-top:18px">
+      <a class="btn" href="./report.html">Project report</a>
+      <a class="btn secondary" href="./reports/canonical/report.html">Canonical batch</a>
+      <a class="btn secondary" href="./reports/dual/report.html">Dual-attribution batch</a>
+    </p>
+  </section>
 
   <footer>
-    Controlled testbed results only. This is not a survey of arbitrary Chrome Web Store extensions, and it does not detect malicious intent.
+    <span>Vestige · local extension evidence · MIT</span>
+    <span>Controlled results are not a survey of the Chrome Web Store. No malicious-intent classification.</span>
   </footer>
+</div>
 </body>
 </html>
