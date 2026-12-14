@@ -168,6 +168,7 @@ TEMPLATE = """<!doctype html>
   </a>
   <nav>
     <a href="./index.html">Home</a>
+    <a href="./index.html#screens">Screens</a>
     <a href="./RESULTS.md">Results</a>
     <a href="./PROTOCOL.md">Protocol</a>
     <a href="https://github.com/ryxonix/vestige">GitHub</a>

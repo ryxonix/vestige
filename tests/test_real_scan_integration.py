@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import os
+import shutil
+import tempfile
 import time
 from pathlib import Path
 
@@ -17,8 +19,24 @@ pytestmark = pytest.mark.skipif(
 )
 
 
-def test_real_scan_end_to_end(tmp_path: Path) -> None:
-    store = ScanStore(tmp_path / "scans")
+@pytest.fixture()
+def short_scan_root() -> Path:
+    """Keep the disposable profile near the temp root.
+
+    Chromium's service-worker cache paths can exceed Windows' legacy path
+    limit under a deep pytest tmp_path. That makes the worker register but
+    fail to activate, so the test would miss the S7c/S7d evidence it is
+    meant to exercise.
+    """
+    root = Path(tempfile.mkdtemp(prefix="vestige-it-"))
+    try:
+        yield root
+    finally:
+        shutil.rmtree(root, ignore_errors=True)
+
+
+def test_real_scan_end_to_end(short_scan_root: Path) -> None:
+    store = ScanStore(short_scan_root / "scans")
     manager = ScanManager(store)
     scan = manager.submit(
         str(E_COMBINED),
@@ -51,6 +69,8 @@ def test_real_scan_end_to_end(tmp_path: Path) -> None:
     html = report.read_text("utf-8", errors="replace")
     assert "post-uninstall evidence" in html
     assert scan_id in html
+    assert "status complete" in html
+    assert "status running" not in html
 
     artifacts = result["artifacts"]
     cookies = [artifact for artifact in artifacts if artifact["type"] == "cookie"]

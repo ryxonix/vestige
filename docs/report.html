@@ -140,6 +140,7 @@
   </a>
   <nav>
     <a href="./index.html">Home</a>
+    <a href="./index.html#screens">Screens</a>
     <a href="./RESULTS.md">Results</a>
     <a href="./PROTOCOL.md">Protocol</a>
     <a href="https://github.com/ryxonix/vestige">GitHub</a>
@@ -173,7 +174,10 @@
 </li>
 <li><a href="#5-safety-boundary">5. Safety boundary</a></li>
 <li><a href="#6-browser-scope">6. Browser scope</a></li>
-<li><a href="#7-interface-design">7. Interface design</a></li>
+<li><a href="#7-interface-design">7. Interface design</a><ul>
+<li><a href="#71-screens">7.1 Screens</a></li>
+</ul>
+</li>
 <li><a href="#8-measured-results">8. Measured results</a><ul>
 <li><a href="#81-controlled-calibration">8.1 Controlled calibration</a></li>
 <li><a href="#82-real-extension-scans">8.2 Real-extension scans</a></li>
@@ -323,8 +327,8 @@
 <p>The case page streams events while a scan runs. An artifact opens a drawer with its interpretation, survival trail, provenance, value hash, preview, and raw metadata. The report, JSON export, and evidence ZIP are one click away.</p>
 <p><img alt="Case file after uninstall" src="assets/case-file.jpg" /></p>
 <p><em>The case file after a complete scan: ten pipeline stages, residual totals, the evidence reading, and coverage.</em></p>
-<p><img alt="Artifact ledger" src="assets/artifact-ledger.jpg" /></p>
-<p><em>The artifact ledger. Each row carries type, origin, first-seen stage, eviction stage, status, and a survival trail.</em></p>
+<p><img alt="Artifact ledger" src="assets/evidence-artifacts.jpg" /></p>
+<p><em>The artifact ledger after uninstall. Status and type filters sit above origins, first-seen stages, eviction stages, first-absence markers, and survival trails.</em></p>
 <p><img alt="Artifact provenance drawer" src="assets/artifact-drawer.jpg" /></p>
 <p><em>An artifact drawer: interpretation, survival trail, origin, container, hash, preview, and metadata.</em></p>
 <h2 id="3-novel-contribution">3. Novel contribution</h2>
@@ -497,6 +501,22 @@ S7   all remaining site data
 <li><strong>Accessibility</strong>: keyboard-activatable table rows, focus-visible outlines, Escape to close drawer/dialog, body scroll lock, semantic table headers, and a mobile navigation strip.</li>
 </ul>
 <p>Screenshots of the final build are in <code>docs/assets/</code> and are embedded in the hosted report.</p>
+<h3 id="71-screens">7.1 Screens</h3>
+<p>The hosted <a href="https://ryxonix.github.io/vestige/#screens">screenshot gallery</a> contains all 29 captured states: overview, intake and manifest dossier, archive and search, settings and browser engines, case file and evidence reading, eviction ladder and method panel, artifact ledger and drawer, every evidence tab, screenshot preview, delete and cancel dialogs, live scan and capture, the standalone report, and mobile overview, case, and evidence.</p>
+<p><img alt="Overview" src="assets/overview.jpg" /></p>
+<p><em>Overview: engine state, aggregate counts, recent cases, and the entry point to a new scan.</em></p>
+<p><img alt="New scan" src="assets/new-scan.jpg" /></p>
+<p><em>New scan: extension source, engine choice, manifest dossier, capture options, and the safety boundary.</em></p>
+<p><img alt="Network evidence" src="assets/evidence-network.jpg" /></p>
+<p><em>Network evidence: every loopback request with host, method, status, page, and capture stage.</em></p>
+<p><img alt="Captured screens" src="assets/evidence-screens.jpg" /></p>
+<p><em>Captured screens: before install and while the extension is active, linked to their origins and URLs.</em></p>
+<p><img alt="Live capture" src="assets/live-scan.jpg" /></p>
+<p><em>Live capture: the ten-stage pipeline streams while the browser runs, with elapsed time and an event log.</em></p>
+<p><img alt="Standalone report" src="assets/case-report.jpg" /></p>
+<p><em>Standalone HTML report: the same ledger, eviction table, coverage, and limitations without the app.</em></p>
+<p><img alt="Mobile case file" src="assets/mobile-case.jpg" /></p>
+<p><em>Mobile case file at 390 px: the pipeline, totals, evidence reading, and ledger remain readable in one column.</em></p>
 <h2 id="8-measured-results">8. Measured results</h2>
 <h3 id="81-controlled-calibration">8.1 Controlled calibration</h3>
 <p>Canonical batch <code>20261211-134633</code>: six controlled extensions × three repeats, 18/18 runs, Chrome for Testing 160.0.8195.19.</p>

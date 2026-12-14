@@ -283,7 +283,12 @@ def create_app(*, data_dir: Path | None = None) -> FastAPI:
             if not report.exists():
                 raise HTTPException(status_code=404, detail="report not ready")
             path = str(report)
-        return FileResponse(path, media_type="text/html", filename=f"{scan_id}.html")
+        return FileResponse(
+            path,
+            media_type="text/html",
+            filename=f"{scan_id}.html",
+            content_disposition_type="inline",
+        )
 
     @app.get("/api/scans/{scan_id}/export")
     def scan_export(scan_id: str) -> JSONResponse:

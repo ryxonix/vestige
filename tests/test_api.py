@@ -98,6 +98,7 @@ def test_scan_lifecycle_and_evidence_zip(client) -> None:
     report = http.get(f"/api/scans/{scan_id}/report")
     assert report.status_code == 200
     assert "report" in report.text
+    assert report.headers["content-disposition"].startswith("inline")
 
     exported = http.get(f"/api/scans/{scan_id}/export")
     assert exported.status_code == 200

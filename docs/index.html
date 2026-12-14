@@ -78,6 +78,27 @@
     .grid .item { border-top:1px solid var(--rule-strong); padding-top:10px; }
     .grid h3 { margin:0 0 5px; font-size:13px; }
     .grid p { margin:0; font-size:12px; color:var(--muted); }
+    .screens-intro { display:flex; justify-content:space-between; align-items:flex-end; gap:24px; flex-wrap:wrap; }
+    .screens-intro p { margin:0; }
+    .jump { display:flex; flex-wrap:wrap; gap:6px; }
+    .jump a {
+      padding:5px 8px; border:1px solid var(--rule); background:var(--panel);
+      color:var(--muted); font:500 8px/1.4 var(--mono); letter-spacing:.08em;
+      text-transform:uppercase; text-decoration:none;
+    }
+    .jump a:hover { color:var(--rust); border-color:var(--rule-strong); }
+    .gallery-group { margin-top:34px; scroll-margin-top:20px; }
+    .gallery-group-head { display:flex; justify-content:space-between; align-items:baseline; gap:16px; border-bottom:1px solid var(--rule-strong); padding-bottom:6px; }
+    .gallery-group-head h3 { margin:0; font-size:14px; }
+    .gallery-group-head span { font:400 8px/1.5 var(--mono); letter-spacing:.1em; text-transform:uppercase; color:var(--faint); text-align:right; }
+    .gallery { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:18px; margin-top:14px; align-items:start; }
+    .gallery figure { margin:0; min-width:0; }
+    .gallery a { display:block; border:1px solid var(--rule-strong); background:var(--panel); }
+    .gallery img { display:block; width:100%; height:auto; transition:opacity 130ms ease; }
+    .gallery a:hover img { opacity:.84; }
+    .gallery figcaption { margin-top:6px; font:400 9px/1.45 var(--mono); color:var(--muted); }
+    .gallery figcaption b { display:block; margin-bottom:2px; font:500 11px/1.35 var(--sans); color:var(--ink); }
+    .gallery .num { margin-right:5px; color:var(--rust); font:500 9px/1.4 var(--mono); }
     table { width:100%; border-collapse:collapse; margin:14px 0 20px; font:11px/1.5 var(--mono); border-top:1px solid var(--ink); border-bottom:1px solid var(--ink); }
     th { padding:7px 8px; border-bottom:1px solid var(--ink); text-align:left; font:600 8px/1.4 var(--mono); letter-spacing:.1em; text-transform:uppercase; color:var(--muted); }
     td { padding:7px 8px; border-bottom:1px solid var(--rule); color:var(--ink-2); }
@@ -91,9 +112,15 @@
       .stat:nth-child(2) { border-right:0; }
       .stat:nth-child(1), .stat:nth-child(2) { border-bottom:1px solid var(--rule); }
       .grid { grid-template-columns:1fr; }
+      .gallery { grid-template-columns:repeat(2,minmax(0,1fr)); }
       .shell { padding:44px 18px 64px; }
       .top { padding:12px 18px; }
       .top nav { display:none; }
+    }
+    @media (max-width:600px) {
+      .gallery { grid-template-columns:1fr; }
+      .gallery-group-head { align-items:flex-start; flex-direction:column; gap:2px; }
+      .gallery-group-head span { text-align:left; }
     }
   </style>
 </head>
@@ -104,6 +131,7 @@
     <span>Vestige<span>Extension evidence</span></span>
   </a>
   <nav>
+    <a href="#screens">Screens</a>
     <a href="./report.html">Report</a>
     <a href="./RESULTS.md">Results</a>
     <a href="./PROTOCOL.md">Protocol</a>
@@ -218,8 +246,8 @@ vestige</pre>
       artifacts, requests, storage writes, page changes, disk evidence,
       screenshots, and the run log.
     </p>
-    <a href="./assets/artifact-ledger.jpg" title="Open the full artifact ledger screenshot">
-      <img class="shot" src="./assets/artifact-ledger.jpg" alt="Vestige artifact ledger with status and type filters, origins, first-seen stages, eviction stages, and survival trails">
+    <a href="./assets/evidence-artifacts.jpg" title="Open the full artifact ledger screenshot">
+      <img class="shot" src="./assets/evidence-artifacts.jpg" alt="Vestige artifact ledger with status and type filters, origins, first-seen stages, eviction stages, and survival trails">
     </a>
     <div class="shot-caption">
       <span>Artifact ledger · 17 captured objects · filter by status or type</span>
@@ -230,6 +258,228 @@ vestige</pre>
       <a class="btn secondary" href="./reports/canonical/report.html">Canonical batch</a>
       <a class="btn secondary" href="./reports/dual/report.html">Dual-attribution batch</a>
     </p>
+  </section>
+
+  <section id="screens">
+    <h2>Screens</h2>
+    <div class="screens-intro">
+      <p>
+        Every route, evidence tab, dialog, and mobile state in the running build,
+        captured from the app at 2× desktop and 3× mobile resolution. Open any
+        frame for the full-size image.
+      </p>
+      <div class="jump">
+        <a href="#screens-workbench">Workbench</a>
+        <a href="#screens-case">Case file</a>
+        <a href="#screens-evidence">Evidence tabs</a>
+        <a href="#screens-live">Live capture</a>
+        <a href="#screens-mobile">Mobile</a>
+      </div>
+    </div>
+
+    <div class="gallery-group" id="screens-workbench">
+      <div class="gallery-group-head"><h3>Workbench</h3><span>Overview · intake · archive · settings</span></div>
+      <div class="gallery">
+        <figure>
+          <a href="./assets/overview.jpg" title="Open the full-resolution overview">
+            <img src="./assets/thumbs/overview.jpg" alt="Vestige overview with engine state, aggregate counts, and recent cases" loading="lazy" decoding="async" width="520" height="342">
+          </a>
+          <figcaption><b><span class="num">01</span>Overview</b>Engine state, aggregate counts, recent cases, and the entry point.</figcaption>
+        </figure>
+        <figure>
+          <a href="./assets/new-scan.jpg" title="Open the full-resolution New scan route">
+            <img src="./assets/thumbs/new-scan.jpg" alt="Vestige New scan route with extension source, browser engine, and capture options" loading="lazy" decoding="async" width="520" height="342">
+          </a>
+          <figcaption><b><span class="num">02</span>New scan</b>Intake, engine choice, capture options, and the safety boundary.</figcaption>
+        </figure>
+        <figure>
+          <a href="./assets/new-scan-manifest.jpg" title="Open the full-resolution manifest dossier">
+            <img src="./assets/thumbs/new-scan-manifest.jpg" alt="Manifest dossier with tree hash, background worker, content matches, permissions, and capability labels" loading="lazy" decoding="async" width="520" height="342">
+          </a>
+          <figcaption><b><span class="num">03</span>Manifest dossier</b>Parsed manifest, tree hash, permissions, and factual capability labels.</figcaption>
+        </figure>
+        <figure>
+          <a href="./assets/new-scan-options.jpg" title="Open the full-resolution capture options">
+            <img src="./assets/thumbs/new-scan-options.jpg" alt="Capture options with trigger page limit, headless capture, profile retention, and trigger controls" loading="lazy" decoding="async" width="520" height="342">
+          </a>
+          <figcaption><b><span class="num">04</span>Capture options</b>Bounded trigger pages, headless capture, retention, and trigger controls.</figcaption>
+        </figure>
+        <figure>
+          <a href="./assets/archive.jpg" title="Open the full-resolution archive">
+            <img src="./assets/thumbs/archive.jpg" alt="Vestige archive listing complete cases with residue, persistence, requests, and duration" loading="lazy" decoding="async" width="520" height="342">
+          </a>
+          <figcaption><b><span class="num">05</span>Archive</b>Every case with status, residue, persistence, requests, and duration.</figcaption>
+        </figure>
+        <figure>
+          <a href="./assets/archive-search.jpg" title="Open the full-resolution archive search">
+            <img src="./assets/thumbs/archive-search.jpg" alt="Archive filtered by the search term vestige" loading="lazy" decoding="async" width="520" height="342">
+          </a>
+          <figcaption><b><span class="num">06</span>Archive search</b>Filter by case name, status, and extension ID.</figcaption>
+        </figure>
+        <figure>
+          <a href="./assets/settings.jpg" title="Open the full-resolution settings">
+            <img src="./assets/thumbs/settings.jpg" alt="Vestige settings with data root, retention, export, and build information" loading="lazy" decoding="async" width="520" height="342">
+          </a>
+          <figcaption><b><span class="num">07</span>Settings</b>Data root, retention, export, and build information.</figcaption>
+        </figure>
+        <figure>
+          <a href="./assets/settings-engines.jpg" title="Open the full-resolution browser engines">
+            <img src="./assets/thumbs/settings-engines.jpg" alt="Detected browser engines and the managed Chromium runtime" loading="lazy" decoding="async" width="520" height="342">
+          </a>
+          <figcaption><b><span class="num">08</span>Browser engines</b>Detected Chromium builds and the managed Playwright runtime.</figcaption>
+        </figure>
+      </div>
+    </div>
+
+    <div class="gallery-group" id="screens-case">
+      <div class="gallery-group-head"><h3>Case file</h3><span>Pipeline · reading · ladder · drawer · report</span></div>
+      <div class="gallery">
+        <figure>
+          <a href="./assets/case-file.jpg" title="Open the full-resolution case file">
+            <img src="./assets/thumbs/case-file.jpg" alt="Complete case file with ten-stage pipeline, residual totals, evidence reading, and coverage" loading="lazy" decoding="async" width="520" height="342">
+          </a>
+          <figcaption><b><span class="num">09</span>Case file</b>Ten-stage pipeline, residual totals, evidence reading, and coverage.</figcaption>
+        </figure>
+        <figure>
+          <a href="./assets/case-reading.jpg" title="Open the full-resolution evidence reading">
+            <img src="./assets/thumbs/case-reading.jpg" alt="Evidence reading with observed execution, residue, eviction, and coverage" loading="lazy" decoding="async" width="520" height="342">
+          </a>
+          <figcaption><b><span class="num">10</span>Evidence reading</b>Observed execution, residue, eviction, and confidence in plain language.</figcaption>
+        </figure>
+        <figure>
+          <a href="./assets/case-ladder.jpg" title="Open the full-resolution eviction ladder">
+            <img src="./assets/thumbs/case-ladder.jpg" alt="Eviction ladder with S7a through S7 counts and first-absence marks" loading="lazy" decoding="async" width="520" height="180">
+          </a>
+          <figcaption><b><span class="num">11</span>Eviction ladder</b>S7a through S7, with per-stage counts and first-absence marks.</figcaption>
+        </figure>
+        <figure>
+          <a href="./assets/case-method.jpg" title="Open the full-resolution method and limits">
+            <img src="./assets/thumbs/case-method.jpg" alt="Method and limits panel explaining what happened, the eviction ladder, and what the scan cannot say" loading="lazy" decoding="async" width="520" height="101">
+          </a>
+          <figcaption><b><span class="num">12</span>Method and limits</b>What happened, how the ladder works, and what the scan cannot say.</figcaption>
+        </figure>
+        <figure>
+          <a href="./assets/artifact-drawer.jpg" title="Open the full-resolution artifact drawer">
+            <img src="./assets/thumbs/artifact-drawer.jpg" alt="Artifact drawer with interpretation, survival trail, origin, hash, preview, and metadata" loading="lazy" decoding="async" width="520" height="342">
+          </a>
+          <figcaption><b><span class="num">13</span>Artifact drawer</b>Survival trail, provenance, hash, preview, and raw metadata.</figcaption>
+        </figure>
+        <figure>
+          <a href="./assets/screenshot-preview.jpg" title="Open the full-resolution screenshot preview">
+            <img src="./assets/thumbs/screenshot-preview.jpg" alt="Full screenshot preview captured before install, while active, or after removal" loading="lazy" decoding="async" width="520" height="342">
+          </a>
+          <figcaption><b><span class="num">14</span>Screenshot preview</b>Captured page frames before install, while active, and after removal.</figcaption>
+        </figure>
+        <figure>
+          <a href="./assets/case-report.jpg" title="Open the full-resolution standalone report">
+            <img src="./assets/thumbs/case-report.jpg" alt="Standalone HTML evidence report with artifact table, eviction stages, and limitations" loading="lazy" decoding="async" width="520" height="342">
+          </a>
+          <figcaption><b><span class="num">15</span>Case report</b>Standalone HTML report with evidence, tables, and limitations.</figcaption>
+        </figure>
+        <figure>
+          <a href="./assets/delete-dialog.jpg" title="Open the full-resolution delete dialog">
+            <img src="./assets/thumbs/delete-dialog.jpg" alt="Delete case confirmation dialog" loading="lazy" decoding="async" width="520" height="342">
+          </a>
+          <figcaption><b><span class="num">16</span>Delete dialog</b>Case deletion confirmation, with the evidence directory named.</figcaption>
+        </figure>
+      </div>
+    </div>
+
+    <div class="gallery-group" id="screens-evidence">
+      <div class="gallery-group-head"><h3>Evidence tabs</h3><span>Artifacts · network · storage · DOM · disk · screens · log</span></div>
+      <div class="gallery">
+        <figure>
+          <a href="./assets/evidence-artifacts.jpg" title="Open the full-resolution artifact ledger">
+            <img src="./assets/thumbs/evidence-artifacts.jpg" alt="Artifact ledger with status and type filters, origins, first-seen stages, eviction stages, and survival trails" loading="lazy" decoding="async" width="520" height="340">
+          </a>
+          <figcaption><b><span class="num">17</span>Artifacts</b>Full ledger of captured objects, origins, stages, and confidence.</figcaption>
+        </figure>
+        <figure>
+          <a href="./assets/evidence-network.jpg" title="Open the full-resolution network evidence">
+            <img src="./assets/thumbs/evidence-network.jpg" alt="Network evidence table with loopback hosts, methods, status codes, and pages" loading="lazy" decoding="async" width="520" height="256">
+          </a>
+          <figcaption><b><span class="num">18</span>Network</b>Loopback requests by host, method, status, and page.</figcaption>
+        </figure>
+        <figure>
+          <a href="./assets/evidence-storage.jpg" title="Open the full-resolution storage writes">
+            <img src="./assets/thumbs/evidence-storage.jpg" alt="Storage writes table with localStorage, IndexedDB, cookies, and CacheStorage" loading="lazy" decoding="async" width="520" height="100">
+          </a>
+          <figcaption><b><span class="num">19</span>Storage writes</b>localStorage, IndexedDB, cookies, and CacheStorage writes.</figcaption>
+        </figure>
+        <figure>
+          <a href="./assets/evidence-dom.jpg" title="Open the full-resolution page changes">
+            <img src="./assets/thumbs/evidence-dom.jpg" alt="Page changes table with DOM mutations, selectors, operations, and values" loading="lazy" decoding="async" width="520" height="231">
+          </a>
+          <figcaption><b><span class="num">20</span>Page changes</b>DOM mutations with selectors, operations, and values.</figcaption>
+        </figure>
+        <figure>
+          <a href="./assets/evidence-disk.jpg" title="Open the full-resolution disk evidence">
+            <img src="./assets/thumbs/evidence-disk.jpg" alt="Disk evidence manifest with profile file presence and extension settings references" loading="lazy" decoding="async" width="520" height="142">
+          </a>
+          <figcaption><b><span class="num">21</span>Disk</b>Profile file presence before deletion: extension directory and settings.</figcaption>
+        </figure>
+        <figure>
+          <a href="./assets/evidence-screens.jpg" title="Open the full-resolution captured screens">
+            <img src="./assets/thumbs/evidence-screens.jpg" alt="Captured page screens before install and while the extension was active" loading="lazy" decoding="async" width="520" height="297">
+          </a>
+          <figcaption><b><span class="num">22</span>Screens</b>All six frames with origin, URL, and capture stage.</figcaption>
+        </figure>
+        <figure>
+          <a href="./assets/evidence-run.jpg" title="Open the full-resolution run log">
+            <img src="./assets/thumbs/evidence-run.jpg" alt="Run log with 58 sequenced events from prepare through report" loading="lazy" decoding="async" width="520" height="281">
+          </a>
+          <figcaption><b><span class="num">23</span>Run log</b>58 sequenced events from prepare through report.</figcaption>
+        </figure>
+      </div>
+    </div>
+
+    <div class="gallery-group" id="screens-live">
+      <div class="gallery-group-head"><h3>Live capture</h3><span>Streaming pipeline · capture · cancellation</span></div>
+      <div class="gallery">
+        <figure>
+          <a href="./assets/live-scan.jpg" title="Open the full-resolution live scan">
+            <img src="./assets/thumbs/live-scan.jpg" alt="Live scan with streaming pipeline, elapsed time, event stream, and planned pages" loading="lazy" decoding="async" width="520" height="342">
+          </a>
+          <figcaption><b><span class="num">24</span>Live scan</b>Streaming pipeline with elapsed time, event stream, and planned pages.</figcaption>
+        </figure>
+        <figure>
+          <a href="./assets/live-capture.jpg" title="Open the full-resolution live capture">
+            <img src="./assets/thumbs/live-capture.jpg" alt="Capture in progress with network attempts, eviction operations, events captured, and warnings" loading="lazy" decoding="async" width="520" height="195">
+          </a>
+          <figcaption><b><span class="num">25</span>Live capture</b>Network attempts, evictions, events, and warnings while the browser runs.</figcaption>
+        </figure>
+        <figure>
+          <a href="./assets/live-cancel-dialog.jpg" title="Open the full-resolution cancel dialog">
+            <img src="./assets/thumbs/live-cancel-dialog.jpg" alt="Stop this scan confirmation dialog over a running case" loading="lazy" decoding="async" width="520" height="342">
+          </a>
+          <figcaption><b><span class="num">26</span>Cancel dialog</b>Safe-boundary cancellation; evidence already written stays.</figcaption>
+        </figure>
+      </div>
+    </div>
+
+    <div class="gallery-group" id="screens-mobile">
+      <div class="gallery-group-head"><h3>Mobile</h3><span>390 × 844 CSS · 3× capture</span></div>
+      <div class="gallery">
+        <figure>
+          <a href="./assets/mobile-overview.jpg" title="Open the full-resolution mobile overview">
+            <img src="./assets/thumbs/mobile-overview.jpg" alt="Vestige overview at mobile width with engine state and recent cases" loading="lazy" decoding="async" width="520" height="1125">
+          </a>
+          <figcaption><b><span class="num">27</span>Mobile overview</b>The same workbench at 390 px, with the mobile navigation strip.</figcaption>
+        </figure>
+        <figure>
+          <a href="./assets/mobile-case.jpg" title="Open the full-resolution mobile case file">
+            <img src="./assets/thumbs/mobile-case.jpg" alt="Vestige case file at mobile width with pipeline, totals, and evidence reading" loading="lazy" decoding="async" width="520" height="1125">
+          </a>
+          <figcaption><b><span class="num">28</span>Mobile case</b>Pipeline, totals, and evidence reading in one column.</figcaption>
+        </figure>
+        <figure>
+          <a href="./assets/mobile-evidence.jpg" title="Open the full-resolution mobile evidence">
+            <img src="./assets/thumbs/mobile-evidence.jpg" alt="Vestige evidence tabs and artifact rows at mobile width" loading="lazy" decoding="async" width="520" height="1125">
+          </a>
+          <figcaption><b><span class="num">29</span>Mobile evidence</b>Tabs and artifact rows remain usable on a narrow screen.</figcaption>
+        </figure>
+      </div>
+    </div>
   </section>
 
   <footer>

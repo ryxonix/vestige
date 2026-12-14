@@ -112,9 +112,22 @@ The case file streams the ten-stage pipeline live, then becomes the evidence vie
 
 The design system is called **Evidence Ledger**: warm paper, ink, rust, hairline rules, IBM Plex Sans/Mono, tabular numerals, dense tables, and 120–180 ms motion. No gradients, glass, emoji, or decorative charts.
 
-![Artifact ledger](docs/assets/artifact-ledger.jpg)
+| Case file | Artifact ledger |
+|:---:|:---:|
+| [![Case file](docs/assets/thumbs/case-file.jpg)](docs/assets/case-file.jpg) | [![Artifact ledger](docs/assets/thumbs/evidence-artifacts.jpg)](docs/assets/evidence-artifacts.jpg) |
+| Ten-stage pipeline, evidence reading, eviction ladder | 17 captured objects, status filters, survival trail |
 
-![New scan](docs/assets/new-scan.jpg)
+| New scan | Live capture |
+|:---:|:---:|
+| [![New scan](docs/assets/thumbs/new-scan.jpg)](docs/assets/new-scan.jpg) | [![Live capture](docs/assets/thumbs/live-capture.jpg)](docs/assets/live-capture.jpg) |
+| Intake, manifest dossier, engine, capture options | Streaming pipeline, event stream, warnings |
+
+| Standalone report | Mobile case file |
+|:---:|:---:|
+| [![Case report](docs/assets/thumbs/case-report.jpg)](docs/assets/case-report.jpg) | [![Mobile case](docs/assets/thumbs/mobile-case.jpg)](docs/assets/mobile-case.jpg) |
+| HTML evidence report | 390 px, same routes and tabs |
+
+[All 29 screens: every route, evidence tab, dialog, and mobile state →](https://ryxonix.github.io/vestige/#screens)
 
 ## Safety boundary
 

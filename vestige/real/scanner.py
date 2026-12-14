@@ -1206,16 +1206,16 @@ def run_scan(store: ScanStore, scan_id: str, cancel: threading.Event) -> None:
         ctx.set_stage("report", "running", "Rendering evidence report")
         from .report import render_scan_report
 
-        report_path = ctx.directory / "report.html"
-        report_path.write_text(render_scan_report(scan), encoding="utf-8")
-        scan["paths"]["report"] = str(report_path)
         ctx.finish_stage("report", "report.html")
-
         scan["status"] = "complete"
         scan["phase"] = "done"
         scan["progress"] = 100
         scan["message"] = "Scan complete"
         scan["finished_at"] = _now()
+        report_path = ctx.directory / "report.html"
+        report_path.write_text(render_scan_report(scan), encoding="utf-8")
+        scan["paths"]["report"] = str(report_path)
+
         _finalise_retention(scan, profile)
         store.save(scan)
         ctx.event("complete", "Scan complete", f"{len(residual)} residual object(s) recorded")

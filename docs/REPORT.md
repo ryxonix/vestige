@@ -97,9 +97,9 @@ The case page streams events while a scan runs. An artifact opens a drawer with 
 
 *The case file after a complete scan: ten pipeline stages, residual totals, the evidence reading, and coverage.*
 
-![Artifact ledger](assets/artifact-ledger.jpg)
+![Artifact ledger](assets/evidence-artifacts.jpg)
 
-*The artifact ledger. Each row carries type, origin, first-seen stage, eviction stage, status, and a survival trail.*
+*The artifact ledger after uninstall. Status and type filters sit above origins, first-seen stages, eviction stages, first-absence markers, and survival trails.*
 
 ![Artifact provenance drawer](assets/artifact-drawer.jpg)
 
@@ -248,6 +248,38 @@ The visual system is called **Evidence Ledger**: warm paper, ink, rust accent, h
 - **Accessibility**: keyboard-activatable table rows, focus-visible outlines, Escape to close drawer/dialog, body scroll lock, semantic table headers, and a mobile navigation strip.
 
 Screenshots of the final build are in `docs/assets/` and are embedded in the hosted report.
+
+### 7.1 Screens
+
+The hosted [screenshot gallery](https://ryxonix.github.io/vestige/#screens) contains all 29 captured states: overview, intake and manifest dossier, archive and search, settings and browser engines, case file and evidence reading, eviction ladder and method panel, artifact ledger and drawer, every evidence tab, screenshot preview, delete and cancel dialogs, live scan and capture, the standalone report, and mobile overview, case, and evidence.
+
+![Overview](assets/overview.jpg)
+
+*Overview: engine state, aggregate counts, recent cases, and the entry point to a new scan.*
+
+![New scan](assets/new-scan.jpg)
+
+*New scan: extension source, engine choice, manifest dossier, capture options, and the safety boundary.*
+
+![Network evidence](assets/evidence-network.jpg)
+
+*Network evidence: every loopback request with host, method, status, page, and capture stage.*
+
+![Captured screens](assets/evidence-screens.jpg)
+
+*Captured screens: before install and while the extension is active, linked to their origins and URLs.*
+
+![Live capture](assets/live-scan.jpg)
+
+*Live capture: the ten-stage pipeline streams while the browser runs, with elapsed time and an event log.*
+
+![Standalone report](assets/case-report.jpg)
+
+*Standalone HTML report: the same ledger, eviction table, coverage, and limitations without the app.*
+
+![Mobile case file](assets/mobile-case.jpg)
+
+*Mobile case file at 390 px: the pipeline, totals, evidence reading, and ledger remain readable in one column.*
 
 ## 8. Measured results
 
