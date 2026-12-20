@@ -1,0 +1,370 @@
+% =====================================================================
+%  CHAPTER 6 -- RESULTS AND DISCUSSION
+% =====================================================================
+\startchapter{RESULTS AND DISCUSSION}
+
+This chapter reports what the VESTIGE 0.2.0 measurement campaign found. It draws on four bodies of stored evidence: the canonical controlled calibration batch \code{20261211-134633}, the dual-writer attribution batch \code{20261211-135312}, three scans of the combined calibration extension through the real pipeline, and the earlier single-repeat batch \code{20261211-124837} kept for replication. The first sections describe the controlled measurements, the next examine attribution accuracy, and the last sections compare the real pipeline, state the interpretation that the data support and list the limits that qualify it.
+
+One distinction governs the reading of every number in this chapter. The controlled batches measure \emph{mechanism representatives}: small synthetic extensions built to exercise one or more extension mechanisms under known conditions, with an independent oracle and a per-writer canary. They are not a sample of the Chrome Web Store, and none of the figures is an estimate of how common any behaviour is among real extensions. What the figures establish is that the instrument detects, attributes and types the artefacts of these mechanisms with known accuracy, and that the real pipeline reproduces the same eviction ordering on the same representatives without any cooperation from the extension.
+
+\section{Experimental Design and Reporting Unit}
+
+The canonical batch \code{20261211-134633} is the primary result of the project. Six controlled packages, five mechanism representatives and one no-write control, were each run three times, giving eighteen runs. All eighteen completed with status \code{ok} and no recorded errors. The batch ran in a single headless persistent browser context on Windows, with Chrome for Testing 160.0.8195.19 (Playwright Chromium build 1259) and the controlled origin \code{http://127.0.0.1:8765}. Extension installation and removal went through the DevTools Protocol commands \code{Extensions.loadUnpacked} and \code{Extensions.uninstall}; target disappearance after removal was verified in every run, and the runtime extension identifier matched the manifest-derived identifier in every run. Table~\ref{tab:batch} records the batch parameters.
+
+\begin{table}[!htbp]
+\centering
+\caption{Parameters of the canonical controlled calibration batch}
+\label{tab:batch}
+\tabfont
+\begin{tabular}{@{}L{0.30\textwidth}L{0.56\textwidth}@{}}
+\toprule
+\textbf{Parameter} & \textbf{Value} \\
+\midrule
+Batch identifier & \code{20261211-134633} \\
+Design & Six packages (five mechanism representatives, one no-write control) $\times$ three repeats \\
+Runs & 18 completed, 0 failed \\
+Browser & Chrome for Testing 160.0.8195.19, Playwright Chromium 1259 \\
+Platform and mode & Windows, headless persistent context \\
+Controlled origin & \code{http://127.0.0.1:8765} \\
+Installation & CDP \code{Extensions.loadUnpacked} at runtime \\
+Removal & CDP \code{Extensions.uninstall} after triggering; target disappearance verified, identifiers matched \\
+Batch window & 2026-12-11 08:16:34 to 08:22:55 UTC (6 min 21 s for 18 runs) \\
+Stored artefacts & \code{data/batches/20261211-134633/} with per-run classifications, snapshots, oracle logs, disk manifests and a rendered \code{report.html} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The batch exercises the complete testbed protocol of Section~3.9: a baseline snapshot before installation, thirteen post-install and post-removal stages from installation to the final clear, an oracle log written by the controlled site, and page-world canaries that differ for every run and every active writer. The unit of analysis is the \emph{track}: the observations of one artefact identity across stages, merged when its value changes, with a first-seen stage, a last-seen stage, a survival mask and an eviction stage. A strong residual track is one that carries the active writer's canary together with the run identifier inside the extension's namespace. Each strong track is then classified as \emph{confirmed} when the independent oracle also records it, and as \emph{probable} when the canary and namespace are present but the oracle has no corresponding event. Tracks without a canary are not counted as strong.
+
+\section{Detection Accuracy and Track Yield}
+
+Table~\ref{tab:yield} lists the six packages, the classes each was built to produce, and the strong residual tracks recovered over the three repeats. The label \emph{classes} counts distinct artefact classes expected from a package; \emph{tracks} counts artefact instances. A package can produce more tracks than classes because one class may occur on several pages or in several containers: the combined extension, for example, produces four injected DOM nodes and two cookies per run in addition to its other five classes.
+
+\begin{table}[!htbp]
+\centering
+\caption{Expected classes and strong residual tracks per controlled package over three repeats. Cl.: expected distinct classes; Per run: strong tracks per run; Conf. and Prob.: tracks classified confirmed or probable}
+\label{tab:yield}
+\tabfont
+\begin{tabular}{@{}L{0.13\textwidth}L{0.30\textwidth}C{0.05\textwidth}C{0.065\textwidth}C{0.06\textwidth}C{0.065\textwidth}C{0.065\textwidth}@{}}
+\toprule
+\textbf{Package} & \textbf{Mechanism and expected classes} & \textbf{Cl.} & \textbf{Per run} & \textbf{Total} & \textbf{Conf.} & \textbf{Prob.} \\
+\midrule
+\code{a\_dom} & Page-world DOM injector: DOM node, injected script & 2 & 3 & 9 & 9 & 0 \\
+\code{b\_storage} & Page-origin web storage: localStorage, IndexedDB & 2 & 2 & 6 & 6 & 0 \\
+\code{c\_cookie} & Cookie writer: cookie (two cookies) & 1 & 2 & 6 & 6 & 0 \\
+\code{d\_sw} & Site-served service worker: DOM node, CacheStorage, SW registration & 3 & 4 & 12 & 6 & 6 \\
+\code{e\_combined} & All mechanisms: DOM node, injected script, localStorage, IndexedDB, cookie, CacheStorage, SW registration & 7 & 11 & 33 & 33 & 0 \\
+\code{control} & No-write control with comparable host access & 0 & 0 & 0 & 0 & 0 \\
+\midrule
+\textbf{Total} & & \textbf{15} & \textbf{--} & \textbf{66} & \textbf{60} & \textbf{6} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Figure~\ref{fig:tracks} shows the same yield by artefact class. The combined package accounts for half of all strong tracks (33 of 66) and covers all seven classes. The specialised packages isolate single mechanisms: \code{a\_dom} yields only DOM nodes and the injected script, \code{b\_storage} only localStorage and IndexedDB, \code{c\_cookie} only cookies, and \code{d\_sw} only the DOM nodes it injects together with its cache and worker registration. The control package contributes no strong track in any of its three runs.
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=0.92\textwidth]{fig6_tracks.png}
+  \caption{Strong residual tracks by controlled package and artefact class over the three repeats of batch \code{20261211-134633}. Numbers above the bars are totals per package.}
+  \label{fig:tracks}
+\end{figure}
+
+Table~\ref{tab:headline} collects the headline metrics. Every one of the 45 expected class instances (15 classes across three repeats) was detected, giving class precision, recall and F1 of 1.00. All 66 strong tracks carried the active-writer canary, and 60 of them were additionally supported by an independent oracle event. The six tracks without oracle support are the two DOM nodes injected by \code{d\_sw} in each repeat: the D extension emits oracle events for its service-worker registration and cache only, so those nodes remain one tier below confirmed. No track was classified as possible or left unattributed among the strong tracks, and the three control runs produced no strong false positive.
+
+\begin{table}[!htbp]
+\centering
+\caption{Headline metrics of the canonical controlled batch}
+\label{tab:headline}
+\tabfont
+\begin{tabular}{@{}L{0.62\textwidth}L{0.24\textwidth}@{}}
+\toprule
+\textbf{Metric} & \textbf{Result} \\
+\midrule
+Runs completed / failed & 18 / 0 \\
+Expected artifact classes detected & 45 / 45 \\
+Class precision / recall / F1 & 1.00 / 1.00 / 1.00 \\
+Strong residual tracks & 66 \\
+Strong tracks with active-writer canary & 66 / 66 \\
+Oracle-supported strong tracks & 60 / 66 \\
+Confirmed / probable / possible tiers (strong tracks) & 60 / 6 / 0 \\
+Control strong false positives & 0 over 3 runs \\
+Runs with a live orphan after removal & 6 / 18 \\
+Repeat reproducibility (mean pairwise Jaccard) & 1.00 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Two features of the yield deserve emphasis. First, the detection unit is the class instance, not the raw track: a package that injects four DOM nodes still satisfies its DOM-node class once, so precision and recall are not inflated by multiple artefacts of the same kind. Second, the tier distribution is informative rather than a shortcoming. The classifier does not promote the six D-extension DOM nodes to confirmed merely because their canary is present; they stay probable because independent confirmation is missing. This is the confidence discipline of Section~3.9 operating on real data.
+
+\section{Persistence Matrix}
+
+The persistence matrix answers the question that motivates the workbench: which artefacts written by an extension are still observed after removal, and through which recovery steps do they survive? Each cell of Table~\ref{tab:matrix} gives the number of runs, out of three for that package, in which at least one strong residual track of the class was present at the stage named in the column. The stages are those of Section~3.9: \code{S3} is the original tab after removal, \code{S4} a reload of the same tab, \code{S5} a closed and reopened tab in the same profile, \code{S6} a full browser restart, \code{S7a} to \code{S7d} the selective clears (cookies; localStorage and IndexedDB; service-worker unregistration; CacheStorage) and \code{S7} the final all-data clear for the origin.
+
+{\small
+\setlength{\tabcolsep}{2.4pt}
+\begin{longtable}{@{}L{0.265\textwidth}C{0.040\textwidth}C{0.040\textwidth}C{0.040\textwidth}C{0.040\textwidth}C{0.040\textwidth}C{0.040\textwidth}C{0.040\textwidth}C{0.040\textwidth}C{0.040\textwidth}L{0.095\textwidth}@{}}
+\caption{Persistence matrix for batch \code{20261211-134633}: runs with at least one strong residual track of the class present at each stage, out of three repeats}\label{tab:matrix}\\
+\toprule
+\textbf{Package and class} & \textbf{S3} & \textbf{S4} & \textbf{S5} & \textbf{S6} & \textbf{S7a} & \textbf{S7b} & \textbf{S7c} & \textbf{S7d} & \textbf{S7} & \textbf{Best} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Package and class} & \textbf{S3} & \textbf{S4} & \textbf{S5} & \textbf{S6} & \textbf{S7a} & \textbf{S7b} & \textbf{S7c} & \textbf{S7d} & \textbf{S7} & \textbf{Best} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\code{a\_dom} --- DOM node & 3/3 & 0/3 & 0/3 & 0/3 & 0/3 & 0/3 & 0/3 & 0/3 & 0/3 & confirmed \\
+\code{a\_dom} --- injected script & 3/3 & 0/3 & 0/3 & 0/3 & 0/3 & 0/3 & 0/3 & 0/3 & 0/3 & confirmed \\
+\code{b\_storage} --- localStorage & 3/3 & 3/3 & 3/3 & 3/3 & 3/3 & 0/3 & 0/3 & 0/3 & 0/3 & confirmed \\
+\code{b\_storage} --- IndexedDB & 3/3 & 3/3 & 3/3 & 3/3 & 3/3 & 0/3 & 0/3 & 0/3 & 0/3 & confirmed \\
+\code{c\_cookie} --- cookie & 3/3 & 3/3 & 3/3 & 3/3 & 0/3 & 0/3 & 0/3 & 0/3 & 0/3 & confirmed \\
+\code{d\_sw} --- DOM node & 3/3 & 0/3 & 0/3 & 0/3 & 0/3 & 0/3 & 0/3 & 0/3 & 0/3 & probable \\
+\code{d\_sw} --- CacheStorage & 3/3 & 3/3 & 3/3 & 3/3 & 3/3 & 3/3 & 3/3 & 0/3 & 0/3 & confirmed \\
+\code{d\_sw} --- SW registration & 3/3 & 3/3 & 3/3 & 3/3 & 3/3 & 3/3 & 0/3 & 0/3 & 0/3 & confirmed \\
+\code{e\_combined} --- DOM node & 3/3 & 0/3 & 0/3 & 0/3 & 0/3 & 0/3 & 0/3 & 0/3 & 0/3 & confirmed \\
+\code{e\_combined} --- injected script & 3/3 & 0/3 & 0/3 & 0/3 & 0/3 & 0/3 & 0/3 & 0/3 & 0/3 & confirmed \\
+\code{e\_combined} --- localStorage & 3/3 & 3/3 & 3/3 & 3/3 & 3/3 & 0/3 & 0/3 & 0/3 & 0/3 & confirmed \\
+\code{e\_combined} --- IndexedDB & 3/3 & 3/3 & 3/3 & 3/3 & 3/3 & 0/3 & 0/3 & 0/3 & 0/3 & confirmed \\
+\code{e\_combined} --- cookie & 3/3 & 3/3 & 3/3 & 3/3 & 0/3 & 0/3 & 0/3 & 0/3 & 0/3 & confirmed \\
+\code{e\_combined} --- CacheStorage & 3/3 & 3/3 & 3/3 & 3/3 & 3/3 & 3/3 & 3/3 & 0/3 & 0/3 & confirmed \\
+\code{e\_combined} --- SW registration & 3/3 & 3/3 & 3/3 & 3/3 & 3/3 & 3/3 & 0/3 & 0/3 & 0/3 & confirmed \\
+\code{control} --- none & 0/3 & 0/3 & 0/3 & 0/3 & 0/3 & 0/3 & 0/3 & 0/3 & 0/3 & -- \\
+\end{longtable}
+}
+
+Three persistence behaviours emerge from the table. The first is \emph{tab-scoped residue}. DOM nodes and injected page-world scripts are observed in the original tab after removal in every run of \code{a\_dom}, \code{d\_sw} and \code{e\_combined}, but not after a reload. They belong to the document that was already open when the extension was removed; navigating or reloading the tab discards them. The second is \emph{origin-scoped persistence}. Page-origin localStorage, IndexedDB, cookies, the site-served service-worker registration and CacheStorage survive reload, tab reopen and even a full browser restart, always in 3 of 3 runs. Removal of the extension does not roll back what it already wrote into the site's own storage. The third is \emph{selective evictability}: each persistent class has its own narrow removal operation, and the stages at which classes disappear differ in a way that is consistent across packages and repeats.
+
+Table~\ref{tab:combined} aggregates the same data across all eighteen runs so that the denominator is the whole batch. It shows the same pattern in a more compact form and makes the scale of the persistent classes visible: six runs contain localStorage, IndexedDB, cookies, CacheStorage or a worker registration that outlives a full browser restart, whereas nine runs contain a DOM node and six an injected script in the live tab only. The denominators count all eighteen runs, including those whose package never produces the class.
+
+\begin{table}[!htbp]
+\centering
+\caption{Combined view over all eighteen runs: runs with at least one strong track of the class present at each stage}
+\label{tab:combined}
+\tabfont
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}L{0.255\textwidth}C{0.056\textwidth}C{0.056\textwidth}C{0.056\textwidth}C{0.056\textwidth}C{0.056\textwidth}C{0.056\textwidth}C{0.056\textwidth}C{0.056\textwidth}C{0.056\textwidth}@{}}
+\toprule
+\textbf{Artifact class} & \textbf{S3} & \textbf{S4} & \textbf{S5} & \textbf{S6} & \textbf{S7a} & \textbf{S7b} & \textbf{S7c} & \textbf{S7d} & \textbf{S7} \\
+\midrule
+DOM node & 9/18 & 0/18 & 0/18 & 0/18 & 0/18 & 0/18 & 0/18 & 0/18 & 0/18 \\
+Injected script or global & 6/18 & 0/18 & 0/18 & 0/18 & 0/18 & 0/18 & 0/18 & 0/18 & 0/18 \\
+localStorage & 6/18 & 6/18 & 6/18 & 6/18 & 6/18 & 0/18 & 0/18 & 0/18 & 0/18 \\
+IndexedDB & 6/18 & 6/18 & 6/18 & 6/18 & 6/18 & 0/18 & 0/18 & 0/18 & 0/18 \\
+Cookie & 6/18 & 6/18 & 6/18 & 6/18 & 0/18 & 0/18 & 0/18 & 0/18 & 0/18 \\
+CacheStorage & 6/18 & 6/18 & 6/18 & 6/18 & 6/18 & 6/18 & 6/18 & 0/18 & 0/18 \\
+Service-worker registration & 6/18 & 6/18 & 6/18 & 6/18 & 6/18 & 6/18 & 0/18 & 0/18 & 0/18 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Figure~\ref{fig:survival} draws the lifetime of each class over the post-removal stages. The two volatile classes end at the first reload; among the five persistent classes, each survives a different number of selective clears and each disappears exactly at the operation aimed at it. Nothing in any of the eighteen runs is still present at \code{S7}. The baseline state written by the controlled site under the key \code{site\_boot} is first observed at \code{S0}, is therefore classified as unattributed and excluded from every cell above; the matrix contains only extension-attributable residue.
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=0.96\textwidth]{fig6_survival.png}
+  \caption{Lifetime of each artefact class over the post-removal stages (combined view, 18 runs). A bar spans the stages at which the class is present; the cross marks the first snapshot at which it is absent.}
+  \label{fig:survival}
+\end{figure}
+
+\section{Minimal Eviction Ladder}
+
+Table~\ref{tab:ladder6} restates the same result as an eviction ladder. Here the rows are classes rather than packages, the second column counts runs with the class present after the full browser restart (\code{S6}), and the remaining columns name the first operation after which the class is absent and the observed outcome. The ladder was applied cumulatively in the fixed order \code{S7a}, \code{S7b}, \code{S7c}, \code{S7d} and finally \code{S7}.
+
+\begin{table}[!htbp]
+\centering
+\caption{Measured eviction ladder: first operation after which the class is absent}
+\label{tab:ladder6}
+\tabfont
+\begin{tabular}{@{}L{0.21\textwidth}C{0.085\textwidth}L{0.075\textwidth}L{0.19\textwidth}L{0.275\textwidth}@{}}
+\toprule
+\textbf{Artifact class} & \textbf{Present at S6} & \textbf{Evicted at} & \textbf{Operation} & \textbf{Result} \\
+\midrule
+Cookie & 6 runs & \code{S7a} & cookies only & all cookie tracks gone after S7a \\
+localStorage & 6 runs & \code{S7b} & localStorage + IndexedDB & all tracks gone after S7b \\
+IndexedDB & 6 runs & \code{S7b} & localStorage + IndexedDB & all tracks gone after S7b \\
+SW registration & 6 runs & \code{S7c} & service-worker unregister & registration gone, CacheStorage remains \\
+CacheStorage & 6 runs & \code{S7d} & CacheStorage only & cache entries gone after S7d \\
+All classes & 0 runs & -- & all remaining site data & nothing survived the final S7 clear \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The ordering is the substantive finding. At \code{S7a}, clearing cookies removes all cookie tracks while every other persistent class remains at 6 of 18. At \code{S7b}, clearing localStorage and IndexedDB removes both web-storage classes and leaves the service-worker registration at 6 of 18 and CacheStorage at 6 of 18. At \code{S7c}, unregistering the service worker removes the registration, yet CacheStorage remains at 6 of 18: unregistration does not delete the cache that the worker populated. The cache disappears only at \code{S7d}, when CacheStorage is cleared explicitly. Conversely, cookies and web storage are removed by earlier, narrower operations while the worker registration and cache are untouched.
+
+An eviction stage in this table is an \emph{ordered minimal stage}, not an independence proof. Because the operations are applied cumulatively, an early operation could in principle remove something that a later operation would also have removed. What the data establish is that in this fixed order each class disappears exactly at its dedicated rung and never before, and that nothing survives the final all-data clear. The practical implication is that \emph{uninstall} and \emph{cleanup} are not one event. A user or tool that removes an extension, or unregisters a worker, has not thereby cleared the site data and caches that the extension caused to be written.
+
+\section{Live-Orphan Probe}
+
+The persistence matrix records stored artefacts. A separate probe asks whether code installed by the extension is still \emph{executing} in the open tab after the extension is removed. At \code{S3} the collector reads the page-world heartbeat counter of the injected code, removes the extension, waits 1.15 seconds and reads the counter again. A positive delta means that ticks continued after the extension target was gone. Table~\ref{tab:orphan} reports the three repeats.
+
+\begin{table}[!htbp]
+\centering
+\caption{Live-orphan probe: heartbeat ticks counted between removal and re-sampling 1.15 s later}
+\label{tab:orphan}
+\tabfont
+\begin{tabular}{@{}L{0.32\textwidth}C{0.10\textwidth}C{0.10\textwidth}C{0.10\textwidth}C{0.16\textwidth}@{}}
+\toprule
+\textbf{Package (heartbeat global)} & \textbf{Repeat 1} & \textbf{Repeat 2} & \textbf{Repeat 3} & \textbf{Alive after removal} \\
+\midrule
+\code{a\_dom} (\code{\_\_VESTIGE\_A\_\_}) & $+4$ & $+5$ & $+5$ & 3 / 3 \\
+\code{e\_combined} (\code{\_\_VESTIGE\_E\_\_}) & $+4$ & $+5$ & $+4$ & 3 / 3 \\
+\code{b\_storage}, \code{c\_cookie}, \code{d\_sw}, \code{control} & 0 & 0 & 0 & 0 / 3 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Six of the eighteen runs show a positive delta: the three runs of \code{a\_dom} and the three runs of \code{e\_combined}. These are exactly the two packages that install a page-world heartbeat script, and the delta is positive in every repeat of both. The other four packages show no delta in any repeat. At \code{S4}, after a reload, the heartbeat and the injected globals are gone. The probe therefore separates \emph{residual execution in a live tab} from \emph{residual data at rest}: the same DOM-injection mechanism produces both a live orphan in the open tab and DOM artefacts that vanish on reload, while the storage mechanisms leave data at rest that survives a browser restart but does not execute. The finding that an injected script keeps running after uninstall is consistent with the behaviour documented in Chromium's extension security guidance, and it is one reason why a post-removal reload belongs to every eviction sequence.
+
+\section{Attribution and Detection Accuracy}
+
+Table~\ref{tab:eval} collects the attribution and evaluation metrics for the canonical batch. Every strong track carried the active writer's canary, and 60 of the 66 also had an independent oracle event. The tier distribution over the strong tracks is 60 confirmed, 6 probable, 0 possible and 0 unattributed. The only probable tracks are the two DOM nodes inserted by \code{d\_sw} in each of its three runs, which the D extension's oracle does not report. The tier assignment is therefore conservative: the canary and namespace already prove propagation, yet the absence of an oracle record is still recorded as one tier below confirmed.
+
+\begin{table}[!htbp]
+\centering
+\caption{Attribution and evaluation metrics for the canonical batch}
+\label{tab:eval}
+\tabfont
+\begin{tabular}{@{}L{0.62\textwidth}L{0.24\textwidth}@{}}
+\toprule
+\textbf{Metric} & \textbf{Value} \\
+\midrule
+Strong residual tracks & 66 \\
+Tracks containing an active-writer canary & 66 (100\%) \\
+Tracks with oracle support & 60 \\
+Confirmed / probable / possible / unattributed tracks & 60 / 6 / 0 / 0 \\
+Expected artifact classes detected & 45 / 45 (15 classes $\times$ 3 repeats) \\
+Class precision / recall / F1 & 1.00 / 1.00 / 1.00 \\
+Control strong false positives & 0 over 3 control runs \\
+Runs with a live orphan & 6 / 18 \\
+Failed runs & 0 \\
+Repeat reproducibility (mean pairwise Jaccard) & 1.00 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The per-package confusion counts over the three repeats are given in Table~\ref{tab:tpfpfn}. True positives are expected class instances that were detected; false positives are strong residual tracks of a class the package was not built to produce, including any track from the control; false negatives are expected classes that were not detected. The three specialised storage and cookie packages and the combined package have perfect counts. The D package has nine true positives from three classes over three repeats, which counts its cache and worker registration as well as its DOM nodes, and no false positive; the DOM nodes remain probable rather than confirmed for the reason just given, but they are still detected and correctly attributed.
+
+\begin{table}[!htbp]
+\centering
+\caption{Per-package true positives, false positives and false negatives over three repeats}
+\label{tab:tpfpfn}
+\tabfont
+\begin{tabular}{@{}L{0.24\textwidth}C{0.11\textwidth}C{0.11\textwidth}C{0.11\textwidth}L{0.25\textwidth}@{}}
+\toprule
+\textbf{Package} & \textbf{TP} & \textbf{FP} & \textbf{FN} & \textbf{Remark} \\
+\midrule
+\code{a\_dom} & 6 & 0 & 0 & two classes per run \\
+\code{b\_storage} & 6 & 0 & 0 & two classes per run \\
+\code{c\_cookie} & 3 & 0 & 0 & one class per run \\
+\code{d\_sw} & 9 & 0 & 0 & three classes per run \\
+\code{e\_combined} & 21 & 0 & 0 & seven classes per run \\
+\code{control} & 0 & 0 & 0 & no write behaviour \\
+\midrule
+\textbf{Total} & \textbf{45} & \textbf{0} & \textbf{0} & \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Repeat reproducibility was computed by comparing, for each package, the set of detected classes in each pair of repeats with the Jaccard index $|A \cap B| / |A \cup B|$ and averaging over pairs. The mean is 1.00: the class set is identical in all three repeats for every package. Track counts are likewise identical across repeats (Table~\ref{tab:yield}), although the live-orphan counter deltas differ slightly between repeats because the delta counts heartbeat ticks in a fixed 1.15-second window and therefore jitters by one tick. The class-level result is exact, and the tick-level jitter is a property of sampling time rather than of detection. The perfect repeat score should be read together with the fact that each package was run three times by the same testbed in one batch window; it demonstrates determinism under these conditions, not invariance across browser versions or host machines.
+
+\section{Dual-Writer Attribution}
+
+A single extension at a time cannot show whether the attribution rules survive overlap. Batch \code{20261211-135312} therefore runs two extensions together in the same profile, with independent page-derived canaries, and removes both together. Two overlapping pairs were chosen: \code{a\_dom} with \code{e\_combined}, whose classes overlap on DOM nodes and injected scripts, and \code{b\_storage} with \code{e\_combined}, whose classes overlap on localStorage and IndexedDB. Each pair was run three times, giving six runs, all completed with no failure. Table~\ref{tab:dual} lists the expected classes, the strong tracks per run and the unique-canary attribution for each writer.
+
+\begin{table}[!htbp]
+\centering
+\caption{Dual-writer pairs: expected classes and strong residual tracks per run}
+\label{tab:dual}
+\tabfont
+\begin{tabular}{@{}L{0.16\textwidth}L{0.135\textwidth}L{0.26\textwidth}C{0.075\textwidth}C{0.11\textwidth}@{}}
+\toprule
+\textbf{Pair} & \textbf{Writer} & \textbf{Expected classes} & \textbf{Tracks per run} & 	extbf{Unique canary} \\
+\midrule
+\code{a\_dom} + \code{e\_combined} & \code{a\_dom} & DOM node, injected script & 3 & 3 / 3 \\
+ & \code{e\_combined} & DOM node, injected script, localStorage, IndexedDB, cookie, CacheStorage, SW registration & 11 & 11 / 11 \\
+\addlinespace
+\code{b\_storage} + \code{e\_combined} & \code{b\_storage} & localStorage, IndexedDB & 2 & 2 / 2 \\
+ & \code{e\_combined} & DOM node, injected script, localStorage, IndexedDB, cookie, CacheStorage, SW registration & 11 & 11 / 11 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Across the six runs there were 81 strong residual tracks. All 81 carried exactly one writer's canary and were assigned to that writer, giving an attribution purity of 1.00. Thirty-six of the 81 tracks belong to classes claimed by both writers and would be ambiguous under a class-only rule; the canary resolved every one of them. No track carried both canaries, no strong track was left unattributed, and no writer received a track belonging to the other. All 54 expected writer-class instances were detected (18 per repeat round across the two pairs), all 81 strong tracks were oracle-supported, class precision, recall and F1 were 1.00, and the mean pairwise repeat Jaccard was 1.00.
+
+Live heartbeats after removal were observed in 6 of 6 runs, with 9 per-writer heartbeat entries in total: two per run in each of the three \code{a\_dom} + \code{e\_combined} runs (writers A and E), and one per run in each of the three \code{b\_storage} + \code{e\_combined} runs (writer E). This mirrors the single-extension orphan probe: residual execution belongs to the two writers that install a page-world loop, and it persists when two extensions are present. The dual-writer result is the strongest direct evidence that the provenance ledger can carry writer identity through overlapping artefact classes, which is precisely the situation in which behavioural evidence from one site visit becomes difficult to interpret by hand.
+
+\section{Real-Pipeline Scans}
+
+The controlled batches use the testbed's canary protocol. The real pipeline of Chapter~4 was tested separately on the combined calibration extension, installed as an ordinary unpacked folder, with no canary cooperation from the extension. Three representative scans were stored at the time of writing: \code{scan-20261211-234237}, \code{scan-20261212-064107} and \code{scan-20261212-065213}. All three produced the same result. Table~\ref{tab:realpipe} lists the recorded values.
+
+\begin{table}[!htbp]
+\centering
+\caption{Three real-pipeline scans of the combined calibration extension. Pg: trigger pages; Req: loopback requests; Mut: DOM mutations; Sto: storage writes; Res: residual objects after uninstall; Per: objects persistent after S7; S7a--S7: objects first absent at each eviction stage.}
+\label{tab:realpipe}
+\footnotesize
+\setlength{\tabcolsep}{2.8pt}
+\begin{tabular}{@{}L{0.275\textwidth}C{0.045\textwidth}C{0.045\textwidth}C{0.045\textwidth}C{0.05\textwidth}C{0.045\textwidth}C{0.045\textwidth}C{0.055\textwidth}C{0.055\textwidth}C{0.055\textwidth}C{0.055\textwidth}C{0.04\textwidth}@{}}
+\toprule
+\textbf{Scan} & \textbf{Pg} & \textbf{Req} & \textbf{Mut} & \textbf{Sto} & \textbf{Res} & \textbf{Per} & \textbf{S7a} & \textbf{S7b} & \textbf{S7c} & \textbf{S7d} & \textbf{S7} \\
+\midrule
+\code{scan-20261211-234237} & 3 & 7 & 8 & 2 & 12 & 0 & 4 & 4 & 2 & 2 & 0 \\
+\code{scan-20261212-064107} & 3 & 7 & 8 & 2 & 12 & 0 & 4 & 4 & 2 & 2 & 0 \\
+\code{scan-20261212-065213} & 3 & 7 & 8 & 2 & 12 & 0 & 4 & 4 & 2 & 2 & 0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Each scan planned three trigger pages: the generic \code{vestige.test} origin and the two loopback hosts derived from the extension's declared matches. Seven requests reached the loopback listener, eight DOM mutations were recorded, and two page-origin storage writes were captured. Twelve residual objects were tracked after uninstall: four cookies (two per loopback host, including the HttpOnly cookie set through the cookies interface), two localStorage entries, two IndexedDB stores, two service-worker registrations and two CacheStorage entries. The eviction stages removed four objects at \code{S7a} (the cookies), four at \code{S7b} (localStorage and IndexedDB), two at \code{S7c} (the worker registrations) and two at \code{S7d} (the caches); nothing remained at \code{S7}. Figure~\ref{fig:realpipe} shows the shape of this ladder.
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=0.86\textwidth]{fig6_realpipe.png}
+  \caption{Real-pipeline scans: objects first absent at each eviction stage, by artefact class (identical for the three scans of Table~\ref{tab:realpipe}).}
+  \label{fig:realpipe}
+\end{figure}
+
+After the browser closed, the disk manifest found one matched profile file: a textual reference to the extension identifier inside \code{Preferences}. The extension directory, the local extension settings and the sync extension settings were absent. The raw profile was then deleted by default, and the disk reference was recorded as a reference rather than as a residual object. The one-reference outcome repeats the pattern already visible in the case file of Chapter~4 (Figure~\ref{fig:ev-disk}).
+
+The real-pipeline scans reproduce the controlled eviction ordering without canaries. They do not reproduce the completeness of the controlled calibration, and they are not intended to: a real scan records direct observations with confidence \code{observed}, has no oracle and no canary, and reports only what its coverage block says it exercised. The integration runs that produced these scans also exposed the service-worker registration race described in Sections~5.3.3 and~5.5.1. Page-level registration queries could return an empty list while Chromium had already created an installing registration and its cache; the scanner now reads registrations from the DevTools \code{ServiceWorker} domain, ignores versionless registration records, waits for activation and the install-time cache of the controlled injector, and revisits a marked page once when activation still fails. These are capture guarantees of the real pipeline, not claims that every extension registers a worker.
+
+\section{Replication and Earlier Batches}
+
+Two earlier batches provide replication context. The independent single-repeat batch \code{20261211-124837} ran the same six packages once under the original protocol. It detected all 15 expected classes (5 mechanism representatives with 15 classes in total), produced zero false positives including zero strong tracks from the control, and recorded the same live-orphan outcome for the two heartbeat packages, with a delta of +5 ticks for both \code{a\_dom} and \code{e\_combined}. The canonical batch then added two further repeats, the Jaccard computation and the selective eviction ladder, and reproduced the class-level result in every run.
+
+The earlier canonical batch \code{20261211-125044} used the original post-removal five-stage protocol, without the separate selective clears. It produced the same class-level persistence matrix: DOM nodes and injected scripts present only in the live tab, storage classes surviving reload, tab reopen and browser restart, and the service-worker registration with its cache surviving those events. The canonical batch of this chapter extends that protocol with the ordered stages \code{S7a} to \code{S7d} and with the corrected ordering in which service-worker unregistration precedes the explicit CacheStorage clear. The extension mattered: it is what separated the registration from its cache and produced the finding that unregistration alone leaves CacheStorage in place. Agreement between the single-repeat, five-stage and canonical batches indicates that the eviction profile is a stable property of the controlled mechanisms rather than an artefact of one batch.
+
+\section{Interpretation}
+
+The measured data support seven narrow statements about this testbed. Each is stated with its scope, because the value of a calibration result lies as much in what it does not claim as in what it does.
+
+\begin{enumerate}
+  \item \textbf{Injected DOM nodes and page-world scripts survive removal only in the already-open tab.} In every repeat of \code{a\_dom}, \code{d\_sw} and \code{e\_combined}, the injected nodes and globals were still present after removal, and in none of them after a reload. The live-orphan probe shows that the heartbeat script was still executing during that window in the two packages that install it. A reload is therefore part of cleanup for page-injected residue.
+  \item \textbf{Page-origin localStorage, IndexedDB, cookies, a site-served service-worker registration and CacheStorage survive reload, tab reopen and a full browser restart.} All five classes were present in 3 of 3 runs of the packages that produce them at \code{S3} through \code{S6}. Uninstalling the extension did not undo what it had already written into the origin's own storage. The cookies include an HttpOnly cookie set through the extension cookies interface, which page script cannot read but the browser still stores and sends.
+  \item \textbf{The selective ladder separates cleanup targets.} Cookies were removed only by the cookies-only clear at \code{S7a}; localStorage and IndexedDB only by the web-storage clear at \code{S7b}; the worker registration only by unregistration at \code{S7c}; CacheStorage only by the explicit cache clear at \code{S7d}. Each class disappeared at its dedicated rung in all runs and never at an earlier one.
+  \item \textbf{Unregistering a service worker does not delete its CacheStorage in this testbed.} The cache survived \code{S7c} in 6 of 18 runs and disappeared only at \code{S7d}. This is the clearest single demonstration that uninstall and cleanup are not one operation and that a cleanup tool must address worker registration and caches separately.
+  \item \textbf{The final all-data clear removes every tested residual.} Chromium's protocol command to clear all site data for the origin, followed by a reload and a fresh snapshot, left no strong track in any of the eighteen runs. The disk manifest separately found only a textual preference reference and no extension directory after uninstall.
+  \item \textbf{A no-write control with the same permissions and oracle path produces no strong residual.} Three control runs contributed zero strong tracks and zero false positives, calibrating the false-positive rate at zero in this batch. A package that declares broad access but writes nothing is not reported as leaving residue.
+  \item \textbf{Residual execution is distinct from residual data, and the class-level result is repeatable.} Six of the eighteen runs showed code still executing in the open tab after removal, while every persistent class persisted without executing. The detected class set was identical in all three repeats of every package, giving a repeat Jaccard of 1.00, and the dual-writer batch assigned all 81 strong tracks to a unique writer with purity 1.00.
+\end{enumerate}
+
+Taken together, the statements describe a coherent picture of post-uninstall residue. Removal ends the extension's identity and privileges, but it does not reach back into the documents, origins and caches the extension already touched. Some residue is volatile and disappears on the next navigation; some lives in the site's storage across restarts; one cache persists even after the worker that created it is unregistered. The provenance ledger makes these differences visible per artefact, and the selective ladder shows which narrow operation addresses each. The real-pipeline scans reproduce the same ordering without canary cooperation; what the instrument cannot do, and does not claim, is certify that an arbitrary extension is harmless.
+
+\section{Limitations of the Measurements}
+
+The following limits qualify the results of this chapter.
+
+\begin{itemize}
+  \item \textbf{Representatives, not a population.} Five controlled mechanism representatives and one no-write control are not a sample of the Chrome Web Store. The metrics describe how accurately VESTIGE recovers these mechanisms, not how often extensions in the wild behave this way.
+  \item \textbf{Site-served service worker.} The worker in the D and E packages is served by the controlled site. The extension causes its registration; the experiment does not claim attacker-controlled worker code or a compromised worker script.
+  \item \textbf{Cookies observed live.} Cookies were observed through the browser session while it ran. Windows on-disk cookie decryption was not attempted, so the disk manifest does not recover cookie values from the profile.
+  \item \textbf{Disk evidence is a presence manifest.} The disk check matches file names, directories and textual references to the extension identifier. It does not parse LevelDB or IndexedDB internals from disk, and a reference in \code{Preferences} is not treated as residual page data.
+  \item \textbf{Cumulative, ordered ladder.} The selective operations were applied in one fixed order, so an earlier operation can mask a later operation's effect. The eviction stages are ordered minimal stages, not proofs of independence.
+  \item \textbf{Strength of the final clear.} \code{S7} uses the protocol's all-storage clear for the origin, which can be stronger than some browser user-interface flows for clearing site data. The claim is that this operation removes every tested residual, not that every manual clear button is equivalent.
+  \item \textbf{Canary proves propagation.} A canary in a stored value proves controlled propagation from an active writer under the namespace protocol. It does not prove malicious intent, and the attribution rule does not generalise to arbitrary extensions that do not participate in the protocol; the real pipeline therefore records direct observations without canaries.
+  \item \textbf{One batch, one environment.} The three repeats and the dual-writer runs were executed in one batch window on one host with one browser build. The Jaccard score of 1.00 establishes determinism under those conditions, not invariance across browser versions, operating systems or machines.
+  \item \textbf{Bounded trigger coverage.} Both the controlled and the real pipelines exercise only the pages and actions that were planned and performed. Banner \code{site\_boot} state and baseline objects are excluded, but an extension that never activates on synthetic pages yields low coverage rather than evidence of absence.
+\end{itemize}
+
+These limits define the boundary of what the numbers mean; within that boundary the results are consistent across repeats, batches and pipelines.

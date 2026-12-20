@@ -1,0 +1,303 @@
+% =====================================================================
+%  VESTIGE mini project report -- preamble
+%  Format modelled on the VTU / Sri Sairam College of Engineering template
+% =====================================================================
+
+% ---------- Encoding, fonts, page ----------
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath,amssymb}
+\usepackage{txfonts}
+\usepackage{textcomp}
+\usepackage[left=0.5in,right=0.5in,top=0.45in,bottom=0.5in,footskip=0.25in]{geometry}
+\usepackage{graphicx}
+\graphicspath{{figures/}}
+\usepackage[table]{xcolor}
+
+% ---------- Colours ----------
+\definecolor{vtuBlue}{HTML}{003366}
+\definecolor{deptBlue}{HTML}{1F467A}
+\definecolor{certRed}{HTML}{CA0000}
+\definecolor{titleNavy}{HTML}{0E233D}
+\definecolor{ink}{HTML}{15171C}
+\definecolor{paper}{HTML}{F3EFE4}
+\definecolor{rust}{HTML}{9A3412}
+\definecolor{rulegray}{HTML}{B8BFC7}
+\definecolor{boxblue}{HTML}{EEF3F8}
+\definecolor{boxline}{HTML}{2F5D8A}
+\definecolor{boxsand}{HTML}{F8F3E8}
+\definecolor{boxsandline}{HTML}{A77B3B}
+\definecolor{codebg}{HTML}{F7F7F4}
+\definecolor{codeframe}{HTML}{C9CED6}
+\definecolor{codekw}{HTML}{1F3B73}
+\definecolor{codecmt}{HTML}{55705B}
+\definecolor{codestr}{HTML}{7A3B12}
+
+% ---------- Line spacing and paragraphs ----------
+\usepackage{setspace}
+\linespread{1.03}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.20\baselineskip plus 1pt minus 0.5pt}
+\setlength{\emergencystretch}{2.5em}
+\widowpenalty=10000
+\clubpenalty=10000
+\brokenpenalty=4000
+\tolerance=1500
+
+% ---------- Floats ----------
+\usepackage{graphicx}
+\usepackage{float}
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\bottomfraction}{0.8}
+\renewcommand{\textfraction}{0.07}
+\renewcommand{\floatpagefraction}{0.75}
+\setcounter{topnumber}{3}
+\setcounter{totalnumber}{5}
+\setcounter{bottomnumber}{2}
+\renewcommand{\figurename}{Fig}
+\renewcommand{\tablename}{Table}
+
+% ---------- Tables ----------
+\usepackage{array}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{tabularx}
+\usepackage{multirow}
+\usepackage{makecell}
+\renewcommand{\arraystretch}{1.0}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{C}[1]{>{\centering\arraybackslash}p{#1}}
+\newcolumntype{R}[1]{>{\raggedleft\arraybackslash}p{#1}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcommand{\tabfont}{\scriptsize}
+
+% ---------- Lists ----------
+\usepackage{enumitem}
+\setlist[itemize]{nosep, leftmargin=1.5em, topsep=2pt, partopsep=0pt}
+\setlist[enumerate]{nosep, leftmargin=1.9em, topsep=2pt, partopsep=0pt}
+
+% ---------- Captions ----------
+\usepackage{caption}
+\captionsetup{font=footnotesize,labelfont=bf,labelsep=colon,skip=3pt}
+\captionsetup[figure]{justification=centering,textfont=bf}
+\captionsetup[table]{justification=centering,textfont=normalfont,position=above,skip=5pt}
+
+% ---------- Headings ----------
+\usepackage{titlesec}
+\titleformat{\section}[hang]{\normalfont\fontsize{13}{15}\selectfont\bfseries}{\thesection}{0.6em}{}
+\titlespacing*{\section}{0pt}{8pt plus 2pt minus 1pt}{2pt}
+\titleformat{\subsection}[hang]{\normalfont\fontsize{11.5}{14}\selectfont\bfseries}{\thesubsection}{0.6em}{}
+\titlespacing*{\subsection}{0pt}{6pt plus 2pt minus 1pt}{1.5pt}
+\titleformat{\subsubsection}[hang]{\normalfont\fontsize{11.5}{14}\selectfont\bfseries}{\thesubsubsection}{0.6em}{}
+\titlespacing*{\subsubsection}{0pt}{6pt plus 2pt minus 1pt}{1pt}
+\setcounter{secnumdepth}{3}
+\setcounter{tocdepth}{1}
+
+% ---------- Contents, list of figures ----------
+\usepackage{titletoc}
+\titlecontents{frontmatter}[2.2em]
+  {\addvspace{2pt}\bfseries}
+  {}{}
+  {\hfill\thecontentspage}
+\titlecontents{chapter}[0pt]
+  {\addvspace{6pt}\bfseries}
+  {Chapter \thecontentslabel\quad}
+  {}
+  {\hfill\thecontentspage}
+\titlecontents{section}[2.4em]
+  {\addvspace{1pt}}
+  {\thecontentslabel\quad}
+  {}
+  {\hfill\thecontentspage}
+\newcounter{lofnum}
+\titlecontents{figure}[0pt]
+  {\addvspace{0pt}}
+  {\stepcounter{lofnum}\makebox[1.9em][l]{\thelofnum.}\makebox[5.0em][l]{Fig \thecontentslabel}}
+  {}
+  {\hfill\thecontentspage}
+
+% ---------- Headers and footers ----------
+\usepackage{fancyhdr}
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0pt}
+\renewcommand{\footrulewidth}{0pt}
+\fancyfoot[C]{\normalsize\thepage}
+\fancypagestyle{plain}{%
+  \fancyhf{}%
+  \renewcommand{\headrulewidth}{0pt}%
+  \renewcommand{\footrulewidth}{0pt}%
+  \fancyfoot[C]{\normalsize\thepage}%
+}
+
+% ---------- Boxes ----------
+\usepackage{tcolorbox}
+\tcbuselibrary{skins,breakable}
+\newtcolorbox{keybox}[1]{%
+  colback=boxblue, colframe=boxline, boxrule=0.6pt, arc=1.5pt,
+  left=7pt, right=7pt, top=5pt, bottom=5pt,
+  fonttitle=\bfseries, coltitle=white, colbacktitle=boxline, title={#1},
+  before skip=6pt, after skip=6pt}
+\newtcolorbox{notebox}{%
+  colback=boxsand, colframe=boxsandline, boxrule=0.6pt, arc=1.5pt,
+  left=7pt, right=7pt, top=5pt, bottom=5pt,
+  before skip=6pt, after skip=6pt}
+
+% ---------- Code listings ----------
+\usepackage{listings}
+\lstdefinelanguage{JavaScript}{
+  keywords={async,await,break,case,catch,class,const,continue,debugger,default,delete,do,else,export,extends,false,finally,for,from,function,if,import,in,instanceof,let,new,null,of,return,super,switch,this,throw,true,try,typeof,undefined,var,void,while,with,yield},
+  morecomment=[l]{//},
+  morecomment=[s]{/*}{*/},
+  morestring=[b]',
+  morestring=[b]",
+  morestring=[b]`,
+}
+\lstdefinelanguage{JSON}{
+  morestring=[b]",
+  morekeywords={true,false,null},
+}
+\lstset{
+  basicstyle=\ttfamily\fontsize{6.5}{7.2}\selectfont,
+  numbers=left,
+  numberstyle=\tiny\color{gray},
+  numbersep=5pt,
+  frame=single,
+  rulecolor=\color{codeframe},
+  backgroundcolor=\color{codebg},
+  breaklines=true,
+  breakatwhitespace=false,
+  columns=fullflexible,
+  keepspaces=true,
+  showstringspaces=false,
+  tabsize=4,
+  upquote=true,
+  captionpos=b,
+  xleftmargin=8pt,
+  framexleftmargin=8pt,
+  keywordstyle=\color{codekw}\bfseries,
+  commentstyle=\color{codecmt}\itshape,
+  stringstyle=\color{codestr},
+  literate={-}{-}1,
+}
+
+% ---------- Diagrams and charts ----------
+\renewcommand{\lstlistingname}{Algorithm}
+\AtBeginDocument{\renewcommand{\thelstlisting}{\thechapternum.\arabic{lstlisting}}}
+
+% ---------- Diagrams and charts ----------
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,shapes.misc,fit,backgrounds,calc,decorations.pathreplacing,patterns}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+
+% ---------- Misc ----------
+\usepackage{changepage}
+\usepackage{needspace}
+\usepackage{adjustbox}
+\usepackage{microtype}
+\usepackage{lastpage}
+
+% ---------- Hyperref ----------
+\usepackage[colorlinks=true,linkcolor=black,citecolor=black,urlcolor=blue,linktoc=all,bookmarksnumbered=true,bookmarksopen=true,breaklinks=true,pdfstartview=FitH]{hyperref}
+\hypersetup{
+  pdftitle={VESTIGE: A Local Evidence Workbench for Browser-Extension Behaviour, Residue and Eviction},
+  pdfauthor={Lishanth Reddy C, Nayeem Azman, Sujan M},
+  pdfsubject={Mini Project Report, Department of CSE (IoT and Cyber Security including Block Chain Technology), Sri Sairam College of Engineering},
+  pdfkeywords={browser extensions, digital forensics, Chromium, Manifest V3, evidence ledger, selective eviction}
+}
+
+% =====================================================================
+%  Report macros
+% =====================================================================
+\newcounter{chapternum}
+\newcommand{\startchapter}[1]{%
+  \clearpage
+  \refstepcounter{chapternum}%
+  \setcounter{section}{0}%
+  \setcounter{subsection}{0}%
+  \setcounter{subsubsection}{0}%
+  \setcounter{figure}{0}%
+  \setcounter{table}{0}%
+  \setcounter{equation}{0}%
+  \setcounter{lstlisting}{0}%
+  \renewcommand{\thesection}{\thechapternum.\arabic{section}}%
+  \renewcommand{\thesubsection}{\thesection.\arabic{subsection}}%
+  \renewcommand{\thesubsubsection}{\thesubsection.\arabic{subsubsection}}%
+  \renewcommand{\thefigure}{\thechapternum.\arabic{figure}}%
+  \renewcommand{\thetable}{\thechapternum.\arabic{table}}%
+  \renewcommand{\theequation}{\thechapternum.\arabic{equation}}%
+  \renewcommand{\theHsection}{\thechapternum.\arabic{section}}%
+  \renewcommand{\theHsubsection}{\thechapternum.\arabic{section}.\arabic{subsection}}%
+  \renewcommand{\theHsubsubsection}{\thechapternum.\arabic{section}.\arabic{subsection}.\arabic{subsubsection}}%
+  \renewcommand{\theHfigure}{\thechapternum.\arabic{figure}}%
+  \renewcommand{\theHtable}{\thechapternum.\arabic{table}}%
+  \renewcommand{\theHequation}{\thechapternum.\arabic{equation}}%
+  \phantomsection
+  \addcontentsline{toc}{chapter}{\protect\numberline{\thechapternum}#1}%
+  \thispagestyle{empty}%
+  \vspace*{\fill}
+  \begin{center}
+    {\fontsize{20}{26}\selectfont\bfseries CHAPTER \thechapternum\par}
+    \vspace{8pt}
+    {\fontsize{20}{26}\selectfont\bfseries\parbox{0.9\textwidth}{\centering #1}\par}
+  \end{center}
+  \vspace*{\fill}
+  \clearpage
+}
+
+\newcommand{\frontheading}[1]{%
+  {\centering\fontsize{14}{18}\selectfont\bfseries #1\par}%
+}
+
+\newcommand{\tocpage}{%
+  \clearpage
+  \phantomsection\addcontentsline{toc}{frontmatter}{Table of contents}%
+  \frontheading{TABLE OF CONTENTS}
+  \vspace{0.6em}
+  \csname @starttoc\endcsname{toc}%
+}
+
+\newcommand{\lofpage}{%
+  \clearpage
+  \frontheading{LIST OF FIGURES}
+  \vspace{0.6em}
+  \setcounter{lofnum}{0}%
+  \begingroup\footnotesize\csname @starttoc\endcsname{lof}\endgroup%
+}
+
+% ---------- Compact screenshot rows for the interface walkthrough ----------
+\newcommand{\uishi}[3]{%
+  \begin{minipage}[t]{0.492\textwidth}
+    \centering
+    \includegraphics[width=\linewidth,height=2.05in,keepaspectratio]{#1}\par
+    \captionsetup{font=footnotesize,skip=2pt,justification=centering,textfont=bf}%
+    \captionof{figure}{#2}\label{#3}
+  \end{minipage}%
+}
+\newcommand{\uirow}[6]{%
+  \par\noindent
+  \uishi{#1}{#2}{#3}\hfill\uishi{#4}{#5}{#6}\par\vspace{2pt}%
+}
+\newcommand{\uisingle}[3]{%
+  \par\noindent
+  \uishi{#1}{#2}{#3}\par\vspace{2pt}%
+}
+\newcommand{\uimob}[3]{%
+  \begin{minipage}[t]{0.325\textwidth}
+    \centering
+    \includegraphics[width=\linewidth,height=2.5in,keepaspectratio]{#1}\par
+    \captionsetup{font=footnotesize,skip=2pt,justification=centering,textfont=bf}%
+    \captionof{figure}{#2}\label{#3}
+  \end{minipage}%
+}
+\newcommand{\uimobile}[9]{%
+  \par\noindent
+  \uimob{#1}{#2}{#3}\hfill\uimob{#4}{#5}{#6}\hfill\uimob{#7}{#8}{#9}\par\vspace{2pt}%
+}
+
+% Shorthand for code-like identifiers
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\VESTIGE}{VESTIGE}
+\newcommand{\eg}{e.g.,}
+\newcommand{\ie}{i.e.,}

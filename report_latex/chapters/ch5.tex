@@ -1,0 +1,262 @@
+% =====================================================================
+%  CHAPTER 5 -- SYSTEM TESTING AND VERIFICATION
+% =====================================================================
+\startchapter{SYSTEM TESTING AND VERIFICATION}
+
+This chapter describes how VESTIGE 0.2.0 is tested and what each level of testing establishes. The account separates the software test suite, which checks that the implementation behaves as specified, from the controlled calibration described in Chapter~6, which measures what the instrument can recover. The chapter states the test environment, the composition of the automated suite, the intake, classifier, API and command-line tests, the opt-in browser integration test, the interface smoke pass and the safety and data-handling checks. It closes with a traceability matrix that links the requirements of Chapter~2 to the evidence that verifies them.
+
+\section{Testing Strategy}
+
+Verification was organised in six layers, from the smallest unit of logic to the end-to-end measurement. Lower layers run quickly, need no browser and form the bulk of the automated suite. Higher layers are slower, bind the loopback trigger ports and are therefore kept as a separate opt-in integration test or as documented scripted passes. Table~\ref{tab:testlevels} lists the layers, the tool used for each and where the result is reported.
+
+\begin{table}[!htbp]
+\centering
+\caption{Test layers, tools and reporting}
+\label{tab:testlevels}
+\tabfont
+\begin{tabular}{@{}L{0.045\textwidth}L{0.175\textwidth}L{0.295\textwidth}L{0.185\textwidth}L{0.15\textwidth}@{}}
+\toprule
+\textbf{L} & \textbf{Layer} & \textbf{What is exercised} & \textbf{Tooling} & \textbf{Reported in} \\
+\midrule
+L1 & Unit & CRX3 parsing, identity, manifest localisation, archive safety, match-pattern conversion, trigger planning, service-worker filtering & pytest & Section 5.3 \\
+L2 & Classifier and report & Track building, persistence classes, eviction ordering, dual-writer attribution, batch report rendering & pytest & Section 5.3.2 \\
+L3 & API and store & Local HTTP routes, scan lifecycle, evidence ZIP, path traversal rejection, interrupted-scan recovery & pytest, TestClient & Section 5.4 \\
+L4 & Command line & Version flag, default launch, inspection, error codes, scan options & pytest & Section 5.4.3 \\
+L5 & Browser integration & Real pipeline from intake to report on the combined calibration extension & Playwright, Chromium, opt-in & Section 5.5 \\
+L6 & Interface and calibration & Five routes, drawer, evidence tabs, mobile width, new-scan flow; controlled batches and dual-writer pairs & Playwright smoke pass; testbed runner & Sections 5.6 and 6 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The distinction between levels matters for interpreting a pass. A green unit test establishes that a function returns the expected value for a constructed input; it says nothing about whether Chromium installs an extension or whether an extension writes to a storage container. Conversely, a successful browser run is a single observation whose conditions must be recorded to be meaningful. The lower layers protect the correctness of the parts, the integration and interface layers show that the parts work together, and the calibration of Chapter~6 quantifies what the assembled instrument recovers.
+
+\section{Test Environment and Data}
+
+The automated suite was executed in the project virtual environment on Windows with Python 3.14.7 and pytest 9.2. The package declares Python 3.11 as its minimum. Browser-dependent tests use the Playwright-managed Chromium and, in the calibration runs of Chapter~6, Chrome for Testing 160.0.8195.19 through Playwright Chromium build 1259. The tests never touch the operator's everyday browser profile: unit and API tests use temporary directories created by pytest, and the integration test creates a temporary application-data root under the system temporary directory.
+
+Test inputs are constructed rather than downloaded wherever possible. Archives with hostile paths, manifests with localisation placeholders and deliberate gaps, protobuf CRX3 headers with two proofs and an embedded identifier, extension bundles with crafted match patterns, and scan records in intermediate states are all built inside the test functions. This keeps the suite deterministic and offline. The controlled extensions used by the calibration and by the integration test live in the repository under the testbed, and the combined extension used for the end-to-end test is the same \code{E\_COMBINED} package that produced the combined row of the calibration matrix.
+
+\section{Unit Tests}
+
+The suite contains 40 test functions in eight files. Running the default selection executes 39 tests and skips one integration test that is gated by the \code{VESTIGE\_INTEGRATION} environment variable; during the preparation of this report the default selection completed with 39 passed and 1 skipped in 3.21 seconds. Table~\ref{tab:suite} lists the files and the number of tests in each.
+
+\begin{table}[!htbp]
+\centering
+\caption{Composition of the automated test suite}
+\label{tab:suite}
+\tabfont
+\begin{tabular}{@{}L{0.40\textwidth}C{0.08\textwidth}L{0.42\textwidth}@{}}
+\toprule
+\textbf{File} & \textbf{Tests} & \textbf{Subject} \\
+\midrule
+\code{tests/test\_real\_acquire.py} & 8 & Extension intake, identity, localisation, archive safety, match patterns and trigger planning \\
+\code{tests/test\_classifier.py} & 9 & Track classifier, persistence classes, eviction ordering, dual-writer attribution \\
+\code{tests/test\_api.py} & 11 & Local API, scan lifecycle, evidence ZIP, inspection, path validation, SPA fallback, recovery \\
+\code{tests/test\_real\_browser.py} & 2 & Service-worker registration filtering for the real browser session \\
+\code{tests/test\_cli.py} & 5 & Command-line defaults, version, inspection, error codes, scan options \\
+\code{tests/test\_report.py} & 2 & Batch report rendering for single and dual-writer classes \\
+\code{tests/test\_site.py} & 2 & Controlled site and oracle; service-worker script scope \\
+\code{tests/test\_real\_scan\_integration.py} & 1 & End-to-end real pipeline (opt-in) \\
+\midrule
+\textbf{Total} & \textbf{40} & \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Intake and Trigger Planning}
+
+The eight tests in \code{test\_real\_acquire.py} exercise the real intake path of \code{vestige/real/acquire.py} and the pattern conversion of \code{vestige/real/triggers.py}. The first test checks that the controlled extension manifest's \code{key} field derives the identifier that the controlled site expects, which is the identity invariant that Stage~04 later verifies against Chromium. Two tests create a folder extension with localised manifest strings, once with a complete locale tree and once with a missing message key. The first expects the resolved display name; the second expects the raw placeholder to be preserved together with a warning in \code{bundle.warnings}.
+
+Archive safety is checked by a ZIP archive that contains a valid manifest together with a member named \code{../escape.txt}. Intake must raise \code{AcquireError} with the message ``unsafe path'', and the test asserts that the archive is rejected. The CRX3 test builds a protobuf header with a publisher proof, an extension proof and a field carrying a raw 16-byte identifier, then asserts that \code{\_crx3\_header} returns both public keys in order and the embedded identifier, which is the combination Chromium uses to match a proof to the package identity.
+
+Match-pattern conversion is checked on six inputs. The pattern \code{<all\_urls>} must become \code{https://vestige.test/}, the wildcard pattern \code{*://*.example.com/path/*} must become \code{https://probe.example.com/path/probe}, the loopback pattern \code{http://localhost/*} must keep its scheme, a plain origin must gain a trailing slash, and the unsupported \code{file:///etc/passwd} and the malformed input must return no URL. Trigger planning is then tested twice: once with a bundle that declares several patterns, including duplicates and more patterns than the limit, to show that the plan is de-duplicated, begins with the generic origin and stops at the bound; and once with a bundle whose patterns are all unsupported, to show that the generic origin remains as a fallback instead of an empty plan.
+
+\subsection{Classifier, Report and Site}
+
+The nine classifier tests in \code{test\_classifier.py} do not need a browser. They construct small track records in the format produced by the testbed and check the decision rules of Chapter~3. They cover a confirmed track with a namespace match and an oracle confirmation, a possible track that lacks either, the rule that the persistence matrix counts a class once per run rather than once per track, a clear-resistant track that survives the final clear, the merging of tracks whose value changed during the run, the strict ordering of selective eviction stages, the assignment of a shared-class track to the writer whose canary it carries in a dual-extension run, the refusal to assign a track whose value carries two canaries, and the case where a track is removed only by the final all-data clear.
+
+The report tests in \code{test\_report.py} check that rendered calibration reports keep the expected class names for single-writer runs and prefix the classes with the writer when a dual-writer pair is rendered. The two site tests in \code{test\_site.py} verify the controlled fixture site and its oracle stream, and that the service-worker script is served with a scope allowed by the service-worker specification, which is a precondition for registration in the controlled and real pipelines alike.
+
+\subsection{Browser Session Filtering}
+
+The two tests in \code{test\_real\_browser.py} target a defect found during development of the real pipeline. Chromium's DevTools \code{ServiceWorker} domain reports registrations and their versions as separate records. When a service-worker installation is interrupted, a registration record can appear without a matching version and with an empty script URL. Treating every registration as a residue artifact made such a bare scope look like a persistent service worker. The session now joins each registration to its version record and ignores registrations that have none. A second check filters the joined records by origin, so that a worker registered for one loopback host is not reported for another. The tests build a session with injected registration and version dictionaries and assert both behaviours without launching a browser.
+
+\section{API, Storage Integrity and Command-Line Tests}
+
+\subsection{Local API Routes}
+
+The eleven tests in \code{test\_api.py} run the FastAPI application against a temporary application-data directory, injected through the \code{VESTIGE\_APP\_DATA} variable, and exercise the routes of Table~\ref{tab:api} through the framework's test client. The health route returns the service identity, the data root and an empty overview on a fresh data root, while an unknown scan identifier returns HTTP 404 for the case, event, delete and file routes. The scan lifecycle test stores a synthetic completed case, checks that the list and detail routes expose its summary and report flag, requests the report, export and stored file routes, and inspects the evidence ZIP: every archive member must sit under a top-level directory named after the scan, the report must be present, and a \code{profile/} directory placed in the case must be absent from the archive. The deletion route then removes the case and a subsequent read returns 404. A separate test checks that the overview aggregates residual objects, persistent objects, network attempts and the complete count across stored cases.
+
+The creation route returns HTTP 400 when the browser identifier is unknown and HTTP 409 when a scan is already holding the single-worker slot, instead of silently replacing the running scan. The inspection route returns the manifest dossier of the controlled combined extension, including its name, source kind, manifest version, identifier, a factual capability label and an inspection token, and rejects a missing source with HTTP 400. Path validation is checked directly on \code{\_file\_under} with a name containing a parent-directory component, which must raise HTTP 400. A further test confirms that unknown front-end routes such as \code{/scans/scan-xyz} and \code{/settings} return the compiled single-page application while an unknown \code{/api} route still returns 404. The last test drives \code{ScanStore.recover\_interrupted()} on a fresh store holding a queued case and asserts that the case becomes interrupted with a recorded error message.
+
+\subsection{Persistence and Recovery}
+
+Atomic persistence is a property of \code{ScanStore.save}: the record is written to a temporary file in the case directory and moved over \code{scan.json} in one rename. The recovery test creates a fresh store in a temporary directory, inserts a queued case, constructs a second store over the same directory to represent a new process, and calls \code{recover\_interrupted()}. Exactly one case must be reported as recovered, and reading the case back must show status \code{interrupted} with a non-empty error message. Together with the lifecycle test, this pair covers the two ends of the crash-consistency argument of Section~4.10: a reader never observes a half-written case, and a case left unfinished by a previous process is never presented as complete.
+
+\subsection{Command-Line Interface}
+
+The five tests in \code{test\_cli.py} invoke the command-line entry point with a patched launcher. The version flag prints a string containing \code{vestige} and exits with code 0. With no arguments the parser selects the application command with host \code{127.0.0.1}, port 8787 and the window enabled. The inspection command on the controlled combined extension prints the manifest dossier as JSON, including its name, kind, identifier and capabilities, while a missing source returns exit code 2 with a message on standard error. The final test parses a scan invocation with an explicit trigger limit, headed capture and quiet output, and checks that each option reaches the namespace while the browser defaults to the managed Playwright Chromium.
+
+\section{Browser Integration Testing}
+
+The integration test in \code{tests/test\_real\_scan\_integration.py} is the only test in the suite that launches a real browser, and it is deliberately opt-in. It is marked as an integration test and skipped unless the environment variable \code{VESTIGE\_INTEGRATION} is set to \code{1} on Windows, because it binds the loopback trigger ports 80 and 443, starts the managed Chromium and takes appreciably longer than the rest of the suite. The skip message printed by the default run names the same variable and platform. To run it, the operator sets \code{VESTIGE\_INTEGRATION=1} in the session and invokes pytest on \code{tests/test\_real\_scan\_integration.py}.
+
+The test creates a temporary application-data root with the prefix \code{vestige-it-}, builds a \code{ScanStore} and \code{ScanManager} over it, and submits the controlled combined extension \code{E\_COMBINED} with headless capture, a trigger page limit of four and profile retention disabled. It polls the stored case every half second for up to 240 seconds until the status leaves the queued or running states, shuts the manager down and then inspects the stored result. Table~\ref{tab:itest} lists the assertions in the order in which they appear.
+
+\begin{table}[!htbp]
+\centering
+\caption{Assertions of the end-to-end browser integration test}
+\label{tab:itest}
+\tabfont
+\begin{tabular}{@{}L{0.30\textwidth}L{0.54\textwidth}@{}}
+\toprule
+\textbf{Assertion} & \textbf{What it establishes} \\
+\midrule
+Status is \code{complete} & The ten stages ran to the end without an error; the stage error, if any, is printed on failure. \\
+Residual total is positive & At least one object written by the extension was still observed after uninstall. \\
+Persistent total is zero & No residual object survived the final \code{S7} all-data clear. \\
+Worker started & The extension's background service worker was observed before triggering. \\
+Retention says \code{deleted} & The disposable profile was removed after the disk manifest was read. \\
+No profile path or directory & The case has no \code{profile} entry in \code{paths} and the directory is gone from disk. \\
+Report exists and is frozen & \code{report.html} exists, names the scan identifier, contains the post-uninstall wording and does not describe the scan as running. \\
+Cookies are active-stage & At least one cookie artifact exists, every cookie was first seen in the \code{active} stage, and its status is residual, evicted or persistent. \\
+Ordered eviction stages & Cookies have an \code{S7a} eviction stage, local storage \code{S7b}, service-worker registrations \code{S7c} and CacheStorage \code{S7d}. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The test therefore checks more than the status field. It confirms the core claim of the real pipeline on a controlled package: the extension produces positive residue after uninstall, the selective ladder removes each class at the expected rung, nothing survives the final clear, and the case is retained without its raw browser profile. The combined extension is the same package that contains all seven artifact classes in the calibration, so a pass exercises every collector and every eviction stage in one run. The project report records the test as passing on Windows; it is not part of the default three-second suite and is not counted among the 39 tests that run by default.
+
+\subsection{Defects Found by Integration Testing}
+
+Integration testing against the controlled extensions exposed two runtime behaviours that unit tests on constructed data could not have predicted, and both led to code changes in \code{browser.py} and \code{scanner.py}. First, a page-level query of service-worker registrations through \code{navigator.serviceWorker.getRegistrations()} could return an empty list while an installing registration already existed in the browser. The browser layer now listens to the DevTools \code{ServiceWorker} domain, where registrations and versions are reported as they change, and joins the two record types. Second, an interrupted service-worker installation could leave a versionless registration record, as discussed in Section~5.3.3; these records are now ignored and a registration only counts as evidence when its version record reports an active, waiting or installing worker.
+
+A related race appeared in the trigger collector. When a page carries a marked service-worker injector and the registration has not reached activation by the time the trigger click returns, clicking again in place is ineffective because the injector guards against running twice on one page. The collector now revisits such a page once and clicks again before taking the snapshot; if activation still fails, the scan records a service-worker diagnostic warning instead of silently recording an empty worker state. These changes are examples of the feedback loop between the integration layer and the implementation: the unit tests pin the corrected behaviour so that it does not regress.
+
+\section{User Interface Testing}
+
+The interface was exercised with a Playwright smoke pass against the local application served from the built bundle. A smoke pass is not a visual regression suite; it drives the real pages in a browser, performs the operations a reviewer performs and watches for console errors and uncaught page errors. The pass reported no console or page errors in its final run. Table~\ref{tab:uitest} lists the checks.
+
+\begin{table}[!htbp]
+\centering
+\caption{Checks performed by the Playwright interface smoke pass}
+\label{tab:uitest}
+\tabfont
+\begin{tabular}{@{}L{0.27\textwidth}L{0.57\textwidth}@{}}
+\toprule
+\textbf{Check} & \textbf{Expected result} \\
+\midrule
+Load the five routes & Overview, New Scan, Archive, Case File and Settings render with their headings and without console or page errors. \\
+Open an artifact drawer & Selecting a ledger row opens the drawer with its status, survival trail, provenance, value hash and metadata; it closes with the close control or Escape. \\
+Switch evidence tabs & The tabs for the artifact ledger, network requests, storage writes, page changes, disk manifest, screenshots and run log each display their content. \\
+Mobile width overflow & At a narrow viewport the page has no horizontal overflow beyond the document width; tables and controls adapt to the column layout. \\
+New-scan flow & Inspecting a source fills the specimen preview; starting a scan runs the pipeline to completion and the case renders with its evidence. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The screens captured from the final build and reproduced in Figures~\ref{fig:ledger} to~\ref{fig:settings-engines} serve as a visual record of the same routes. Automated checks are strongest on presence and interaction, such as a drawer opening or tabs switching; the captures are the evidence for layout, typography and wrapping, and they were reviewed page by page during the preparation of this report. The mobile captures in Figures~\ref{fig:mobile-overview} to~\ref{fig:mobile-evidence} confirm that the overflow check holds for a long case file, not only for the landing route.
+
+\section{Safety and Data-Handling Tests}
+
+Several tests protect the safety boundary of Section~3.9 directly. The archive path-traversal tests in \code{test\_real\_acquire.py} show that a ZIP member escaping the extraction directory aborts intake, and the API test shows that a relative file request escaping the case directory is rejected with HTTP 400. The lifecycle test shows that the evidence archive never contains the raw profile. The integration test shows that the profile directory is removed after the disk manifest has been read when retention was not requested, and that no dangling path to it remains in the case record.
+
+On the browser side, the launch arguments of Table~\ref{tab:launchargs} are constants of \code{browser.py}. The host-resolver rule that maps every hostname to \code{127.0.0.1} is not an option the interface can switch off, and the trigger server holds no outbound connection. The cases recorded in Chapter~6 confirm the rule empirically: every request in the request log names a loopback host. These checks support safe test execution on a workstation, but they do not establish that every possible extension behaviour is observable or harmless. An extension that detects automation or synthetic hosts may behave differently, and an extension can read or modify anything the browser exposes regardless of what the trigger server sees.
+
+\section{Controlled Calibration Validation}
+
+The automated tests establish that the implementation performs its specified operations; they do not establish how accurately it recovers extension activity. That second question is answered by the controlled calibration testbed, whose measurements are reported in Chapter~6. The testbed is itself verified in four ways. Every expected artifact class of every controlled extension is known by construction and is paired with an independent oracle record written by the controlled site rather than by the storage collector. Every strong track is required to carry the active writer's canary before it is counted as confirmed. The classifier rules that turn raw snapshots into tracks, persistence classes and attribution decisions are covered by the nine unit tests described in Section~5.3.2. And the whole batch is repeated so that reproducibility can be computed from the resulting class sets.
+
+Table~\ref{tab:calibcheck} summarises what each calibration check establishes and how a failure would appear. A batch with a missing class would lower recall below one; a track without a canary or an oracle record would be downgraded from confirmed and would show up in the probable or possible counts; a control run with a residual track would register as a false positive; and a selective eviction ordered differently would assign the wrong eviction stage in the persistence matrix. In the canonical batch none of these failures occurred, which is the empirical basis for the claims of Chapter~6.
+
+\begin{table}[!htbp]
+\centering
+\caption{Validation checks performed by the controlled calibration testbed}
+\label{tab:calibcheck}
+\tabfont
+\begin{tabular}{@{}L{0.22\textwidth}L{0.39\textwidth}L{0.27\textwidth}@{}}
+\toprule
+\textbf{Check} & \textbf{Mechanism} & \textbf{Failure signature} \\
+\midrule
+Expected classes & Each controlled extension is built to produce a known set of artifact classes; the expected set is compared with the detected set per run. & Recall below 1.00; a class listed as missing. \\
+Canary attribution & Each page view passes a random canary to the active writer, which stores it inside its own namespace; a strong track must carry the canary in its preview. & Track without a canary is not counted as strong. \\
+Independent oracle & The controlled site records the classes actually requested or stored independently of the storage collector. & Track without an oracle record is downgraded from confirmed. \\
+No-write control & A control extension with comparable host access but no write behaviour runs under the same conditions. & Any residual track in a control run is a false positive. \\
+Selective eviction & Each snapshot after \code{S7a} to \code{S7d} is checked against the class it is expected to remove. & Class absent before its rung or surviving past it. \\
+Repeatability & Every condition is run three times and class sets are compared pairwise with the Jaccard index. & Jaccard below 1.00 between repeats. \\
+Dual-writer purity & Two writers with overlapping classes run together; each shared-class track must carry exactly one writer's canary. & Track with zero or two canaries; misassigned writer. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Two earlier calibration results, reported in the project documentation and summarised in Section~6.2, support the testbed itself. Before the canonical batch the testbed ran a single-repeat batch of the same six extensions, which detected all fifteen expected classes with zero false positives from the control and correctly accounted for five residual-track deltas attributable to the live orphan behaviour described in Chapter~6. The canonical batch then repeated every condition three times and reproduced the same class sets. The consistent outcome across a single-repeat run and an eighteen-run batch indicates that the classifier and the testbed, not only the pipeline, are repeatable.
+
+\section{Requirements Traceability}
+
+Tables~\ref{tab:tracefr} and~\ref{tab:tracenfr} map each functional and non-functional requirement of Chapter~2 to the principal verification evidence. Unit tests are cited by file name; integration refers to the browser integration test of Section~5.5; smoke refers to the interface pass of Section~5.6; calibration refers to Chapter~6; and the safety checks refer to Section~5.7. Where a requirement is verified by several means, the most direct one is listed first.
+
+{\tabfont
+\begin{longtable}{@{}L{0.065\textwidth}L{0.40\textwidth}L{0.46\textwidth}@{}}
+\caption{Functional requirements and their verification evidence}\label{tab:tracefr}\\
+\toprule
+\textbf{ID} & \textbf{Requirement (abridged)} & \textbf{Verification evidence} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{ID} & \textbf{Requirement (abridged)} & \textbf{Verification evidence} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+FR-01 & Accept folder, CRX, ZIP or XPI archive, or a Web Store identifier. & \code{test\_real\_acquire}; \code{test\_api} inspection; UI New Scan flow. \\
+FR-02 & Parse and localise the manifest and derive the extension identity. & \code{test\_real\_acquire} localisation and CRX3 tests; \code{test\_api} inspection. \\
+FR-03 & Reject unsafe archive paths and record anomalies as warnings. & \code{test\_real\_acquire} ZIP-slip and unresolved-localisation tests. \\
+FR-04 & Launch a fresh disposable Chromium profile with loopback host mapping. & Unit launch constants; integration; calibration request logs. \\
+FR-05 & Generate a bounded, de-duplicated trigger plan and serve it over loopback. & \code{test\_real\_acquire} pattern and plan tests; integration. \\
+FR-06 & Record a baseline visit and exclude site-native state from residue. & Integration; calibration persistence matrix (\code{site\_boot} excluded). \\
+FR-07 & Install through CDP, verify the target and wait for the service worker. & Integration (identifier and worker start); calibration. \\
+FR-08 & Exercise trigger pages and capture requests, mutations, storage, cookies and screens. & Integration; calibration collectors; UI evidence tabs. \\
+FR-09 & Uninstall through CDP, verify disappearance and identify residue. & Integration; calibration persistence matrix. \\
+FR-10 & Apply the selective eviction ladder and record the rung per artifact. & Integration (S7a--S7d ordering); calibration eviction table. \\
+FR-11 & Consolidate into a ledger with status, confidence and survival trail. & Integration; \code{test\_classifier}; UI ledger and drawer. \\
+FR-12 & Record the disk manifest and delete the profile by default. & Integration (retention and profile absence); UI Disk tab. \\
+FR-13 & Persist cases atomically, stream events and recover interrupted scans. & \code{test\_api} recovery test; integration report assertions. \\
+FR-14 & Expose the local HTTP API. & \code{test\_api} (eleven tests); smoke pass. \\
+FR-15 & Provide the five-route single-page interface with live pipeline and ledger. & Smoke pass; UI captures in Chapter~4. \\
+FR-16 & Export standalone HTML, JSON and a profile-free evidence ZIP. & \code{test\_api} lifecycle test; integration report assertions. \\
+FR-17 & Provide the command-line interface. & \code{test\_cli} (five tests). \\
+FR-18 & Support controlled calibration, oracle, control and dual-writer runs. & \code{test\_classifier}, \code{test\_report}, \code{test\_site}; calibration in Chapter~6. \\
+\end{longtable}
+}
+
+{\tabfont
+\begin{longtable}{@{}L{0.075\textwidth}L{0.42\textwidth}L{0.43\textwidth}@{}}
+\caption{Non-functional requirements and their verification evidence}\label{tab:tracenfr}\\
+\toprule
+\textbf{ID} & \textbf{Requirement (abridged)} & \textbf{Verification evidence} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{ID} & \textbf{Requirement (abridged)} & \textbf{Verification evidence} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+NFR-01 & Isolation: the everyday profile is never opened or modified. & Fresh profile per case in code and integration; retention test. \\
+NFR-02 & Local operation: loopback listeners only, no proxying. & Launch arguments; trigger server design; calibration request logs. \\
+NFR-03 & Traceability: stable identifiers, provenance and stage history. & \code{test\_classifier}; ledger records; UI drawer. \\
+NFR-04 & Transparency: coverage, confidence tiers and limits are visible. & Coverage block, evidence reading and report text; UI captures. \\
+NFR-05 & Data minimisation: profile deleted by default and excluded from archives. & \code{test\_api} ZIP test; integration retention assertions. \\
+NFR-06 & Integrity: atomic case writes and append-only events. & Atomic save in \code{ScanStore}; \code{test\_api} recovery test. \\
+NFR-07 & Safety: traversal rejection and no causal or verdict claims. & Traversal tests; wording and status semantics of the ledger. \\
+NFR-08 & Usability: review of cases, categories, details and exports locally. & Smoke pass; UI captures in Chapter~4. \\
+NFR-09 & Portability: JSON, JSONL and standalone HTML without a database. & Case layout; report rendering; standalone report figure. \\
+NFR-10 & Reproducibility: repeatable calibration and suites on Windows. & Default suite re-run; calibration Jaccard 1.00 in Chapter~6. \\
+\end{longtable}
+}
+
+\section{Summary of Verification}
+
+The verification programme supports four conclusions. First, the deterministic parts of the system behave as specified: intake, identity derivation, localisation, archive safety, match-pattern conversion, trigger planning, classifier decisions and service-worker filtering pass their unit tests, and the API, CLI and persistence behaviours pass the API and command-line tests. Second, the parts operate together: the opt-in integration test runs the combined calibration extension through the real pipeline and confirms positive residue, ordered selective eviction, zero persistence after the final clear, a frozen report and a deleted profile. Third, the interface supports the review workflow: the five routes load, the ledger and drawer work, the evidence tabs switch, the mobile layout does not overflow and the new-scan flow completes without console or page errors. Fourth, the measurement instrument is calibrated: the controlled testbed confirms every expected class with independent oracle support and canary attribution, with zero control false positives and perfect repeatability, as detailed next.
+
+At the same time the verification has clear limits. The integration test exercises one controlled extension, not arbitrary real extensions. The smoke pass checks behaviour and overflow, not pixel-level visual regression. The unit tests pin the implemented rules but cannot prove that no defect remains. And none of the tests turns an observation into a safety verdict: an extension that never triggers during a scan is reported with low coverage, not certified as clean.

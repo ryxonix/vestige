@@ -1,0 +1,212 @@
+﻿% =====================================================================
+%  CHAPTER 2 -- SYSTEM REQUIREMENT SPECIFICATIONS
+% =====================================================================
+\startchapter{SYSTEM REQUIREMENT SPECIFICATIONS}
+
+This chapter specifies what the VESTIGE workbench must do, the quality properties it must satisfy, and the software and hardware environment in which it was built and verified. The requirements are derived from the problem statement and objectives of Chapter~1 and are stated so that each can be traced to an implementation module in Chapter~4 and to a test in Chapter~5.
+
+\section{Software and Hardware Requirements}
+
+\subsection{Functional Requirements}
+
+The functional requirements describe the observable behaviour of the workbench from intake to export. Table~\ref{tab:fr} lists them with an identifier, the required behaviour and the module that principally satisfies the requirement.
+
+\begin{table}[!htbp]
+\centering
+\caption{Functional requirements of VESTIGE}
+\label{tab:fr}
+\tabfont
+\begin{tabular}{@{}L{0.075\textwidth}L{0.655\textwidth}L{0.20\textwidth}@{}}
+\toprule
+\textbf{ID} & \textbf{Requirement} & \textbf{Module} \\
+\midrule
+FR-01 & Accept an unpacked extension directory, a CRX package, a ZIP/XPI archive, or a Chrome Web Store identifier or URL as the scan source. & \code{acquire.py} \\
+FR-02 & Parse the manifest, localise \code{\_\_MSG\_key\_\_} placeholders, derive the extension identity from the signed key or embedded CRX identifier, compute a SHA-256 tree hash and record permissions, host permissions, content-script matches and declared capability labels. & \code{acquire.py} \\
+FR-03 & Reject unsafe archive paths during extraction and record manifest anomalies as warnings rather than inventing missing values. & \code{acquire.py} \\
+FR-04 & Create a fresh disposable Chromium profile inside the case directory for every scan and launch the chosen Chromium binary with host resolution mapped to loopback. & \code{browser.py} \\
+FR-05 & Generate trigger pages from the extension's declared match patterns, serve them over loopback HTTP and HTTPS, and plan a bounded, de-duplicated set of pages. & \code{triggers.py} \\
+FR-06 & Record a baseline visit to the generated pages before installation so that site-native state is identified and excluded from residual counts. & \code{scanner.py} \\
+FR-07 & Install the unpacked extension through the Chrome DevTools Protocol, verify that the extension target exists, and wait for its service worker where one is declared. & \code{browser.py}, \code{scanner.py} \\
+FR-08 & Exercise the extension on the trigger pages, capturing network requests, DOM mutations, storage writes, cookies, service-worker registrations, screenshots and page state. & \code{scanner.py} \\
+FR-09 & Uninstall the extension through the browser automation path, verify target disappearance, and revisit the same pages to identify residual artifacts. & \code{scanner.py} \\
+FR-10 & Apply the selective eviction ladder (S7a cookies, S7b localStorage and IndexedDB, S7c worker unregistration, S7d CacheStorage, S7 all remaining site data), re-reading state after each operation. & \code{scanner.py} \\
+FR-11 & Consolidate observations into an evidence ledger with stable artifact identifiers, status, confidence, first-seen, last-seen and eviction stages, value hash, bounded preview, metadata and survival trail. & \code{scanner.py} \\
+FR-12 & Record a file-presence manifest of selected profile locations and delete the raw profile by default after the manifest is read, with an explicit keep-profile option. & \code{scanner.py} \\
+FR-13 & Persist case state atomically as JSON and append events to a JSONL stream with sequence numbers, recovering unfinished scans as interrupted on the next launch. & \code{scanner.py} \\
+FR-14 & Expose a local HTTP API for health, browser discovery, overview, scan creation and control, event streaming, inspection, report generation and evidence export. & \code{server.py} \\
+FR-15 & Provide a single-page interface with Overview, New Scan, Archive, Case File and Settings routes, including a live pipeline view and an artifact detail drawer. & UI \\
+FR-16 & Export a standalone HTML report, a JSON export and an evidence ZIP that excludes the raw browser profile. & \code{report.py}, \code{server.py} \\
+FR-17 & Provide a command-line interface for application launch, scanning, inspection, setup, diagnostics, reporting and controlled calibration batches. & \code{cli.py} \\
+FR-18 & Support controlled calibration runs with canary-bearing extensions, an independent oracle, a no-write control and dual-writer attribution. & testbed \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Non-Functional Requirements}
+
+The non-functional requirements are the quality constraints that distinguish an accountable evidence tool from an ordinary automation script. They are listed in Table~\ref{tab:nfr}.
+
+\begin{table}[!htbp]
+\centering
+\caption{Non-functional requirements of VESTIGE}
+\label{tab:nfr}
+\tabfont
+\begin{tabular}{@{}L{0.07\textwidth}L{0.86\textwidth}@{}}
+\toprule
+\textbf{ID} & \textbf{Quality requirement} \\
+\midrule
+NFR-01 & \textbf{Isolation.} The user's everyday browser profile must never be opened or modified; each scan uses a new profile inside its own case directory. \\
+NFR-02 & \textbf{Local operation.} Trigger pages, listeners and the oracle operate on loopback; the trigger server does not proxy requests to the public internet. \\
+NFR-03 & \textbf{Traceability.} Observations must retain stable identifiers, provenance and a stage history so that every ledger entry can be traced back to the observation that produced it. \\
+NFR-04 & \textbf{Transparency.} Coverage gaps, confidence tiers and the limits of the test must be visible in the interface and in exported reports. \\
+NFR-05 & \textbf{Data minimisation.} The disposable profile is deleted by default after the disk manifest is read, and evidence archives exclude the raw profile. \\
+NFR-06 & \textbf{Integrity.} Case files are written atomically and the event stream is append-only, so a crash cannot silently produce a half-written case that appears complete. \\
+NFR-07 & \textbf{Safety.} Archive extraction must reject path traversal, and the scan must not claim a causal eviction or a security verdict that the evidence does not support. \\
+NFR-08 & \textbf{Usability.} A reviewer must be able to inspect cases, evidence categories, artifact details and exports through a local interface that remains readable at mobile width. \\
+NFR-09 & \textbf{Portability.} Case data must be inspectable without a database service, using documented JSON and JSONL files and standalone HTML reports. \\
+NFR-10 & \textbf{Reproducibility.} The controlled calibration must be repeatable, and the unit and API test suites must run on a clean checkout on Windows. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Software Requirements}
+
+Table~\ref{tab:software} lists the documented software stack for VESTIGE 0.2.0. The package metadata declares Python 3.11 or later. The runtime dependencies are kept deliberately small: Playwright for browser control, FastAPI and Uvicorn for the local API, \code{python-multipart} for file uploads, \code{cryptography} for CRX3 signature handling and \code{pywebview} for the optional native window. Development dependencies are \code{pytest}, \code{httpx} and \code{markdown}.
+
+\begin{table}[!htbp]
+\centering
+\caption{Software requirements and stack documented for VESTIGE 0.2.0}
+\label{tab:software}
+\tabfont
+\begin{tabular}{@{}L{0.15\textwidth}L{0.56\textwidth}L{0.21\textwidth}@{}}
+\toprule
+\textbf{Layer} & \textbf{Technology and role} & \textbf{Requirement} \\
+\midrule
+Runtime & Python 3.11 or later: command-line entry points, scan orchestration, acquisition, evidence collection and report generation. & Python $\geq$ 3.11 \\
+Local API & FastAPI with Uvicorn serving the \code{/api} surface and the compiled single-page application. & FastAPI $\geq$ 0.115, Uvicorn $\geq$ 0.30 \\
+Browser automation & Playwright driving Chromium through the Chrome DevTools Protocol, including the \code{Extensions} and \code{Storage} domains. & Playwright $\geq$ 1.50 \\
+Browser & Chromium-family browser; managed Playwright Chromium 1259 (Chrome for Testing 160.0.8195.19) was used for the canonical batch. & Chromium \\
+User interface & React 19, Vite and TypeScript, compiled into static assets shipped with the package. & Node.js (build only) \\
+Desktop shell & pywebview native window when available; system-browser fallback otherwise. & pywebview $\geq$ 5 \\
+Cryptography & \code{cryptography} for CRX3 proof parsing and extension identifier derivation. & $\geq$ 42 \\
+Persistence & JSON case files and append-only JSONL event streams. & Built-in \\
+Testing & pytest, httpx and an opt-in Playwright browser integration test. & pytest, httpx \\
+Packaging & pipx, Python package build, PowerShell bootstrap installer and GitHub release workflow. & pipx (optional) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Hardware Requirements}
+
+The project report does not prescribe a validated minimum CPU, RAM or disk specification. What the workbench actually needs is a computer able to run Python 3.11 or later and a Chromium binary, with enough free memory and storage for a disposable browser profile. A profile can occupy hundreds of megabytes during a scan, and the case directory also holds the copied extension, captured screenshots and the evidence files. Table~\ref{tab:hardware} therefore records the representative development and verification environment alongside the practical requirements.
+
+\begin{table}[!htbp]
+\centering
+\caption{Hardware environment for development and execution}
+\label{tab:hardware}
+\tabfont
+\begin{tabular}{@{}L{0.19\textwidth}L{0.75\textwidth}@{}}
+\toprule
+\textbf{Component} & \textbf{Practical requirement / verified environment} \\
+\midrule
+Processor & Any modern x86-64 processor; the verification machine was a standard Windows desktop or laptop CPU. \\
+Memory & Sufficient RAM to run the Python process and a headless Chromium instance with a fresh profile; 8~GB or more is recommended. \\
+Storage & Free space for the installed package, the managed Chromium runtime and case directories; a single scan profile may occupy hundreds of megabytes before deletion. \\
+Display & None required for headless scans; a display is used only when the native pywebview window is opened. \\
+Operating system & Windows 10 or 11 (verified); source paths exist for macOS and Linux but were not the documented build. \\
+Network & Not required for scans: trigger pages and listeners operate on loopback. Network access is needed only to install the package, download Chromium and optionally fetch a Chrome Web Store package. \\
+Privileged loopback ports & Ability to bind \code{127.0.0.1:80} and \code{127.0.0.1:443} for the HTTP and HTTPS trigger listeners. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{External Interface Requirements}
+
+The external interfaces of the system are narrow and local. The user interface is a single-page web application served from the local FastAPI origin; it is opened either in a native pywebview window or in the system browser. The application programming interface is an HTTP/JSON interface under the \code{/api} prefix. Table~\ref{tab:api} summarises the route families. The command-line interface provides \code{app}, \code{scan}, \code{inspect}, \code{setup}, \code{doctor}, \code{run}, \code{pair}, \code{report}, \code{status}, \code{list} and \code{spike} subcommands. Files are exchanged through JSON documents, standalone HTML reports and ZIP archives.
+
+\begin{table}[!htbp]
+\centering
+\caption{Local HTTP API surface exposed by the FastAPI application}
+\label{tab:api}
+\tabfont
+\begin{tabular}{@{}L{0.085\textwidth}L{0.35\textwidth}L{0.49\textwidth}@{}}
+\toprule
+\textbf{Method} & \textbf{Path} & \textbf{Purpose} \\
+\midrule
+GET & \code{/api/health} & Liveness and version information for the local service. \\
+GET & \code{/api/browsers} & Detected Chromium-family browsers and the managed runtime. \\
+GET & \code{/api/overview} & Aggregate counts and recent cases for the Overview route. \\
+GET & \code{/api/scans} & List stored scan cases. \\
+POST & \code{/api/scans} & Submit a new scan from an extension source and options. \\
+GET & \code{/api/scans/\{id\}} & Retrieve the persisted case state for one scan. \\
+DELETE & \code{/api/scans/\{id\}} & Delete a stored case after confirmation. \\
+GET & \code{/api/scans/\{id\}/events} & Incremental event stream (JSONL) after a sequence number. \\
+POST & \code{/api/scans/\{id\}/cancel} & Request cancellation of the active scan. \\
+POST & \code{/api/extensions/inspect} & Inspect an extension source and return a manifest dossier. \\
+GET & \code{/api/inspect/\{token\}/icon} & Cached extension icon for the dossier. \\
+GET & \code{/api/scans/\{id\}/file/\{relative\}} & Serve a case file such as a screenshot, with path validation. \\
+GET & \code{/api/scans/\{id\}/report} & Serve the standalone HTML report. \\
+GET & \code{/api/scans/\{id\}/export} & Download the JSON export of the ledger and case. \\
+GET & \code{/api/scans/\{id\}/evidence.zip} & Download the evidence archive excluding the raw profile. \\
+GET & \code{/} and SPA fallback & Serve the compiled interface and client-side routes. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Software Description}
+
+\subsection{Python and FastAPI}
+
+Python is the implementation language of the back end. It hosts the command-line entry points, extension acquisition, trigger planning, scan orchestration, evidence consolidation and report generation. The choice of Python is pragmatic: the browser automation ecosystem is mature, the standard library provides threading, JSON, hashing and archive handling, and the language keeps the implementation readable for a project of this size.
+
+FastAPI provides the local HTTP API. Routes are declared with typed function signatures, request bodies are validated by Pydantic models, and the application is served by Uvicorn. The server is deliberately thin: it validates requests, delegates scan execution to the scan manager, and serves persisted case files, reports and the compiled user interface. Long-running scans are not executed on the request thread; the API returns a scan identifier immediately and the client follows progress through the event stream. FastAPI's ability to serve both the JSON API and the static single-page application from one origin keeps the system local and avoids cross-origin configuration.
+
+\subsection{Playwright and the Chrome DevTools Protocol}
+
+Playwright is a browser automation library that drives Chromium through the Chrome DevTools Protocol (CDP). VESTIGE uses Playwright's synchronous API to launch a persistent browser context with a fresh profile directory and to open and control pages. Playwright supplies navigation, script evaluation, screenshots and request observation, while the raw CDP session supplies browser-level capabilities that Playwright does not expose directly.
+
+Three CDP domains are central. The \code{Extensions} domain provides \code{Extensions.loadUnpacked}, which installs an unpacked extension at runtime and returns its identifier, and \code{Extensions.uninstall}, which removes it by identifier. This allows a scan to install and remove an extension inside a single controlled browser session, without command-line extension flags and without a restart. The \code{Storage} domain provides \code{Storage.clearDataForOrigin}, which accepts an origin and a comma-separated set of storage types. VESTIGE calls it with \code{cookies}, \code{local\_storage,indexeddb}, \code{service\_workers}, \code{cache\_storage} and finally \code{all}, which is the mechanism behind the selective eviction ladder. The \code{ServiceWorker} domain is read to enumerate registrations from Chromium's own view, avoiding a race in which a page-level registration query returns an empty list while the browser has already created an installing registration and its cache.
+
+The browser is launched with a set of safety flags. The host resolver rule \code{--host-resolver-rules=MAP * 127.0.0.1} redirects every hostname to loopback; \code{--ignore-certificate-errors} and \code{--allow-insecure-localhost} accept the trigger server's local TLS certificate; and the extension-debugging flag enables the \code{Extensions} domain. Because all hostnames resolve to loopback, an extension that attempts to contact a real domain reaches the local machine, where the request fails or is answered by the trigger server, rather than the public internet.
+
+\subsection{Chromium MV3 Extensions and CRX Packaging}
+
+A Chromium extension is a directory containing a \code{manifest.json} file and the scripts, pages and assets it references. Manifest V3 introduced service workers in place of persistent background pages, a declarative approach to network rules and stricter remote-code policies. The manifest declares the extension's name, version and default locale, its permissions (such as \code{storage}, \code{cookies} and \code{scripting}), its host permissions and the match patterns of its content scripts. VESTIGE treats these declarations as facts to be reported, not as proof that a permission was exercised.
+
+Extensions are distributed either unpacked or as signed packages. The CRX format wraps a ZIP payload in a header that carries the developer's public key and, in CRX3, a protobuf-encoded proof of the signed header. The extension identifier is derived from the signed public key, which means that an extension's identity is stable across versions and can be recomputed independently from the package. VESTIGE parses CRX2 and CRX3 headers, selects the appropriate CRX3 proof, derives the identifier from the signed key or the embedded CRX identifier, extracts the ZIP payload safely and records the identifier in the case file so that it can be compared with the identifier reported by the browser at install time. Chrome Web Store packages are fetched through the official update endpoint \code{clients2.google.com/service/update2/crx}, which returns the same signed CRX format.
+
+\subsection{React, Vite and TypeScript}
+
+The user interface is built with React 19, Vite and TypeScript. The five principal routes are Overview, New Scan, Archive, Case File and Settings. The Case File route is the richest: it shows the ten-stage pipeline, a residual summary, an evidence reading, the eviction ladder, the artifact ledger, the individual evidence categories, the disk manifest, screenshots and the run log. Selecting an artifact opens a detail drawer containing its interpretation, survival trail, provenance, value hash, preview and raw metadata.
+
+Vite is used for development and bundling. The compiled bundle is committed into the Python package as \code{vestige/app/static}, so end users install only the Python package and never need Node.js. The visual language, called \emph{Evidence Ledger}, uses a warm paper background, dark ink, a rust accent for residue and actions, hairline rules and monospaced identifiers. It is closer to an audit file than to a dashboard, and it is designed to remain readable at mobile width.
+
+\subsection{JSON and JSONL Persistence}
+
+VESTIGE does not require a database service. Each scan is stored in a directory under the application data root, containing \code{scan.json} with the case state and ledger, \code{events.jsonl} with the append-only event stream, an \code{evidence} directory with screenshots and captured artifacts, a \code{source} directory with the copied extension and a generated \code{report.html}. Case state is written atomically by writing a temporary file and replacing the previous one, so a reader never sees a partial document. Events are appended one JSON object per line with a monotonically increasing sequence number; a reconnecting client asks for events after its last seen sequence. If the application closes during a scan, the next launch scans the stored cases and marks unfinished ones as interrupted rather than completed. The default data root is \code{\%LOCALAPPDATA\%\textbackslash Vestige}, overridden by the \code{VESTIGE\_APP\_DATA} environment variable.
+
+\subsection{Supporting Libraries and Tooling}
+
+Table~\ref{tab:libs} summarises the supporting libraries and their roles. The \code{cryptography} package is used for CRX3 proof handling. The \code{pywebview} package opens the local interface in a native desktop window when it is available, and the launcher falls back to the system browser otherwise. \code{python-multipart} supports uploads in the inspection and scan submission routes. On the development side, pytest runs the unit, API, CLI, classification, report and site tests; httpx provides the test client for the API; and markdown assists with the hosted documentation. Packaging uses setuptools through \code{pyproject.toml}, pipx for installation from GitHub, a PowerShell bootstrap installer and two GitHub Actions workflows: continuous integration builds the interface, installs the package and runs the unit suite on Windows, while the release workflow checks the tag against the package version, builds the interface, runs the tests, produces the source and wheel distributions, writes SHA-256 checksums and publishes a GitHub Release with the installer.
+
+\begin{table}[!htbp]
+\centering
+\caption{Supporting libraries and development tooling}
+\label{tab:libs}
+\tabfont
+\begin{tabular}{@{}L{0.19\textwidth}L{0.74\textwidth}@{}}
+\toprule
+\textbf{Component} & \textbf{Role in the project} \\
+\midrule
+Uvicorn & ASGI server hosting the FastAPI application on the local machine. \\
+\code{python-multipart} & Multipart form support for extension upload and inspection routes. \\
+\code{cryptography} & Parsing and verification support for CRX3 headers and identifiers. \\
+\code{pywebview} & Optional native window hosting the local interface. \\
+\code{setuptools} / \code{pyproject.toml} & Package metadata, dependencies and the \code{vestige} console entry point (version 0.2.0). \\
+\code{pytest} & Unit, API, CLI, acquisition, report and site test suites. \\
+\code{httpx} & HTTP client used by the FastAPI test suite. \\
+GitHub Actions & Continuous integration and release workflows. \\
+PowerShell & \code{install.ps1} bootstrap installer and documented scan commands. \\
+\bottomrule
+\end{tabular}
+\end{table}

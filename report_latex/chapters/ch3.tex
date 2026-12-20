@@ -1,0 +1,596 @@
+﻿% =====================================================================
+%  CHAPTER 3 -- SYSTEM DESIGN
+% =====================================================================
+\startchapter{SYSTEM DESIGN}
+
+This chapter explains how VESTIGE is designed. It describes the methodology that governs a scan, the algorithms that prepare inputs, key artifacts and assign eviction stages, the layered architecture and its block, use-case and sequence views, the evidence ledger and the selective eviction ladder, and finally the controlled attribution protocol and safety boundary.
+
+\section{Methodology}
+
+The design of VESTIGE rests on a single methodological choice: the unit of evidence is the \emph{artifact}, not the scan verdict. A scan that ends with the statement ``residue found'' or ``no residue found'' discards the information a reviewer needs. The workbench therefore records each observed object separately, follows it through every subsequent observation stage, and reports the stage at which it was last seen and the stage at which it was first absent. The result is a table a person can read: what was written, where it lives, whether it survived removal, which operation removed it, and how much of the claimed behaviour was actually exercised.
+
+Every investigation follows the same sequence. The extension source is acquired and its manifest is analysed. A fresh browser profile is created and launched with host resolution mapped to loopback. The generated trigger pages are visited \emph{before} the extension is installed so that site-native state, such as a page bootstrap key, can be identified and subtracted. The extension is then installed through the Chrome DevTools Protocol, exercised on the trigger pages, and removed through the same protocol. The same pages are revisited without the extension, then subjected to the selective eviction ladder, after which the profile's disk manifest is read and the case is frozen into reports and exports.
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=0.82\textwidth]{overview.jpg}
+  \caption{Overview screen of VESTIGE, the entry point to the workbench, showing engine state, aggregate counts and recent cases.}
+  \label{fig:overview}
+\end{figure}
+
+Two layers of evidence support the method. The \emph{real-pipeline scanner} is what a user runs on an ordinary extension package. It observes state exposed through CDP and page-world probes, labels each artifact with the direct confidence tier \emph{observed}, and reports trigger coverage so that a short scan is not misread as a clean result. The \emph{controlled calibration testbed} runs mechanism-representative extensions that carry a random page-derived canary per active writer, an independent oracle stream and a no-write control. The testbed is used to validate that the measurement protocol attributes artifacts correctly, that the eviction ladder behaves as designed and that the false-positive rate of the ledger is bounded. The testbed never participates in a real scan, and the real scanner never requires canary cooperation from the extension under test.
+
+Four design principles follow from this methodology and are summarised in Table~\ref{tab:principles}.
+
+\begin{table}[!htbp]
+\centering
+\caption{Design principles and how each is realised in VESTIGE}
+\label{tab:principles}
+\tabfont
+\begin{tabular}{@{}L{0.19\textwidth}L{0.74\textwidth}@{}}
+\toprule
+\textbf{Principle} & \textbf{Realisation in the design} \\
+\midrule
+Evidence before verdict & The ledger reports observed objects, stages and confidence rather than risk classes; interface language states that a scan is not a safety verdict. \\
+Baseline subtraction & Generated pages are observed before installation; objects first seen at baseline (for example \code{site\_boot} in \code{localStorage}) are excluded from residual counts. \\
+Fixed, ordered eviction & Cleanup is decomposed into S7a cookies, S7b web storage, S7c worker unregistration, S7d CacheStorage and S7 all site data, each followed by re-observation. \\
+Accountable coverage & Each case records the pages exercised, the requests and writes observed, and the reasons why some behaviour may not have been triggered. \\
+Isolation by construction & A new profile is created inside each case directory; host resolution is mapped to 127.0.0.1; the trigger server never proxies requests. \\
+Reproducibility & Stable artifact identifiers, hashed previews, append-only event logs and controlled calibration batches with repeat-level metrics. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Algorithms}
+
+This section describes the principal algorithms of the workbench in pseudocode. The code is written to be read independently of the implementation language; the corresponding Python modules are described in Chapter~4 and excerpted in the Appendix.
+
+\subsection{Extension Intake and Identity Derivation}
+
+The intake algorithm accepts four source forms and reduces each to a single normalised case directory with a manifest and a derived identity. The identity must be deterministic, because the browser reports its own view of the extension identifier at install time and the two values are compared. For an unpacked folder, the identifier is derived from the manifest key when present; for a CRX package, the identifier is derived from the signed public key or the embedded CRX identifier. Archive extraction rejects entries whose resolved path would escape the destination directory. Every manifest string that uses a \code{\_\_MSG\_key\_\_} placeholder is resolved from \code{\_locales/$<$default\_locale$>$\textbackslash messages.json}; a placeholder that cannot be resolved is kept and recorded as a warning.
+
+\begin{lstlisting}[caption={Extension intake, safe extraction and identity derivation},label={alg:intake}]
+INPUT : source (folder | CRX | ZIP/XPI | Chrome Web Store ID or URL)
+OUTPUT: case extension directory, manifest facts, extension_id, tree_hash
+
+if source is a Chrome Web Store ID or URL then
+    fetch CRX from clients2.google.com/service/update2/crx
+end if
+if source is a CRX package then
+    parse CRX2 or CRX3 header; select the supported CRX3 proof
+    extension_id <- derive from signed public key (or embedded CRX id)
+    payload <- ZIP bytes following the CRX header
+else
+    payload <- ZIP archive or unpacked folder
+end if
+for each entry in payload do
+    validate the resolved output path is inside the case directory
+    reject the entry on path traversal; never extract it unchecked
+end for
+locate manifest.json at the archive root; parse JSON
+resolve __MSG_key__ strings from _locales/<default_locale>/messages.json
+if a placeholder cannot be resolved then record a warning
+compute tree_hash <- SHA-256 over the sorted relative file paths and contents
+collect declared permissions, host permissions, content-script matches,
+    background service worker, popup and options page
+assign factual capability labels; do not convert labels into verdicts
+return case extension directory, manifest facts, extension_id, tree_hash
+\end{lstlisting}
+
+\subsection{Trigger Page Planning}
+
+Trigger pages are synthesised from the extension's declared content-script match patterns and host permissions. A match pattern contains a scheme, a host and a path; the planner converts each pattern into one or more concrete URLs on the synthetic origin, maps wildcard hosts to a reserved synthetic label, de-duplicates the result and caps the number of pages so that a scan with many patterns remains bounded. Pages are served by the loopback trigger server on both HTTP and HTTPS ports, so that patterns for either scheme can be exercised. The plan records the pattern each page came from, which makes the coverage of a scan explainable.
+
+\begin{lstlisting}[caption={Bounded, de-duplicated trigger page planning},label={alg:triggers}]
+INPUT : match_patterns[1..m], host_permissions[1..h], limit L
+OUTPUT: ordered, de-duplicated list of trigger pages
+
+pages <- empty ordered map keyed by canonical URL
+for each pattern in match_patterns followed by host_permissions do
+    if pattern is not a valid match pattern then continue
+    schemes <- concrete schemes for pattern.scheme (http, https, or both)
+    host    <- map wildcard host to a reserved synthetic hostname
+    paths   <- concrete paths for pattern.path (wildcard suffixes expanded)
+    for each scheme in schemes, host, path do
+        url <- canonical URL
+        if url not in pages then pages[url] <- {url, source_pattern: pattern}
+    end for
+end for
+sort pages by source order, then URL
+if |pages| > L then pages <- pages[1..L]
+return pages
+\end{lstlisting}
+
+\subsection{Artifact Keying, Merging and Status Assignment}
+
+Each observed object becomes a ledger entry whose identifier is the tuple of its type, origin, container and key. When the same object is observed again at a later stage, the consolidator merges the new observation into the existing entry: \code{first\_seen} is kept, \code{last\_seen} advances, the survival trail records the stage, the value hash is refreshed and a status is assigned. The preview is bounded to 320 characters and the stored \code{value\_hash} is the SHA-256 digest of that preview, so two observations can be compared without reproducing the full stored value. Objects first observed at baseline are removed from residual counts, and profile-file hits are classified as \code{reference} rather than residue.
+
+\begin{lstlisting}[caption={Ledger consolidation and status assignment (real pipeline)},label={alg:ledger}]
+INPUT : observation stages 0..n, each with a set of observed artifacts
+OUTPUT: ledger of merged artifact entries with status and survival trail
+
+ledger <- empty map keyed by id
+baseline_ids <- ids observed at the baseline stage
+trail <- ordered list of stages
+for each stage s in trail do
+    for each observed object o at stage s do
+        id <- (o.type, o.origin, o.container, o.key)
+        preview <- first 320 characters of normalised value
+        if id not in ledger then
+            ledger[id] <- new entry with first_seen = s, last_seen = s,
+                value_hash = SHA-256(preview), survival = [ ]
+        end if
+        ledger[id].last_seen <- s; refresh value_hash and metadata
+        append (s, present = true) to ledger[id].survival
+    end for
+    for each entry in ledger not observed at s do
+        append (s, present = false) to entry.survival
+    end for
+end for
+for each entry in ledger do
+    if entry.id in baseline_ids then entry.status <- excluded (baseline)
+    else if entry.type is a profile file reference then entry.status <- reference
+    else if entry.last_seen is the final clear stage then entry.status <- persistent
+    else if entry was absent at S7 and observed after uninstall then
+        if entry.evicted_at is set then status <- evicted else status <- residual
+    else if entry was seen while active and absent at S3 then status <- observed
+    end if    (evicted_at = first stage after which entry was absent)
+end for
+return ledger
+\end{lstlisting}
+
+\subsection{Confidence Tiers and Controlled Attribution}
+
+In the controlled testbed each artifact track is classified into a confidence tier. \emph{Strong} evidence requires the namespace marker, the run identifier and a unique active-writer canary. Oracle agreement upgrades a strong track from \emph{probable} to \emph{confirmed}; a track carrying a canary or oracle evidence alone is \emph{possible}, and baseline artifacts are forced \emph{unattributed}. In a dual-writer run, a track is assigned to a writer only when it contains exactly one active writer's canary; a track with no canary or with both canaries is left unassigned and cannot enter the strong matrix.
+
+\begin{lstlisting}[caption={Track confidence tier and writer assignment (controlled testbed)},label={alg:tier}]
+INPUT : track (artifact + value), active writers W, canaries c[w], oracle events
+OUTPUT: tier in {confirmed, probable, possible, unattributed}, owner or none
+
+if track first appears at S0 (baseline) then return unattributed
+has_namespace <- value contains namespace marker and run_id
+matching <- { w in W : value contains c[w] }
+has_oracle <- some oracle event supports the track's class and stage
+
+if has_namespace and |matching| = 1 then
+    if has_oracle then tier <- confirmed else tier <- probable
+    return tier, the single writer in matching
+else if |matching| = 1 and not has_namespace then
+    return possible, the single writer in matching
+else if has_oracle and |matching| = 0 then
+    return possible, none
+else
+    return unattributed, none
+end if
+\end{lstlisting}
+
+\subsection{Selective Eviction and Minimal-Stage Assignment}
+
+The eviction ladder is cumulative and ordered. For each track present after the restart stage, the algorithm applies one cleanup operation at a time through \code{Storage.clearDataForOrigin}, reloads the page, and re-reads the state. The eviction stage of a track is the first operation after which the track is no longer observed. If several tracks represent the same artifact class within a run, the class is counted at the latest eviction stage among them, so that the reported stage is the one at which the whole class is finally gone.
+
+\begin{lstlisting}[caption={Selective eviction and first-absent stage},label={alg:evict}]
+INPUT : tracks present after S6, fixed ladder [(S7a,cookies),
+        (S7b,local_storage,indexeddb), (S7c,service_workers),
+        (S7d,cache_storage), (S7,all)]
+OUTPUT: evicted_at[track], status[track]
+
+alive <- tracks present at S6
+for each (stage, storage_types) in ladder do
+    CDP Storage.clearDataForOrigin(origin, storage_types)
+    reload the probe page; wait for readiness
+    snapshot <- read all tracked containers and registrations
+    for each track in alive not present in snapshot do
+        evicted_at[track] <- stage
+        status[track] <- evicted if stage != S7 else residual
+        remove track from alive
+    end for
+end for
+for each track still in alive do status[track] <- persistent
+for each class in class matrix do
+    if class was present at S6 then
+        eviction(class) <- max stage over tracks of that class
+    end if
+end for
+return evicted_at, status
+\end{lstlisting}
+
+\subsection{Persistence Classification and Evaluation Metrics}
+
+The controlled testbed classifies each strong track into a persistence class according to the first stage at which it disappears: \code{volatile\_tab} (present after removal, gone after reload), \code{reload\_persistent\_tab\_closed} (survives reload, gone after tab close), \code{session\_persistent} (survives tab reopen, gone after restart), \code{restart\_persistent} (survives restart, gone after site-data clear), \code{clear\_resistant} (survives the final clear) and \code{removed\_on\_uninstall} (present before removal, gone after removal). Evaluation is reported at class level against the classes each extension was designed to produce. For an extension with expected class set $E$ and detected strong class set $D$, precision, recall and F1 are computed as usual, and repeat reproducibility is the mean pairwise Jaccard similarity over repeats:
+
+\begin{equation}
+  P = \frac{|D \cap E|}{|D|}, \qquad R = \frac{|D \cap E|}{|E|}, \qquad F_1 = \frac{2PR}{P+R}, \qquad
+  J(A,B) = \frac{|A \cap B|}{|A \cup B|}.
+\end{equation}
+
+\noindent Attribution purity in a dual-writer run is the fraction of strong tracks assigned to exactly one writer: $\text{purity} = N_{\text{single}} / N_{\text{strong}}$. A track carrying both canaries counts against purity, because it is not attributable to a unique writer.
+
+\section{System Architecture}
+
+VESTIGE is organised into five layers: the user interface, the local HTTP API, the scan manager and case store, the browser and acquisition helpers, and the evidence ledger and report layer. Figure~\ref{fig:arch} shows the layering. Each upper layer depends only on the interfaces of the layer below it, which keeps the browser automation replaceable and the reporting logic independent of the live scan.
+
+\begin{figure}[!htbp]
+  \centering
+  \begin{tikzpicture}[
+      box/.style={draw=boxline, fill=boxblue, rounded corners=1.5pt, align=center, font=\scriptsize, inner sep=3pt, minimum height=0.62cm},
+      boxw/.style={box, fill=boxsand, draw=boxsandline},
+      arr/.style={-{Latex[length=2mm]}, semithick, draw=black!75}
+    ]
+    \node[box, text width=15.2cm] (ui) at (0,0) {\textbf{Desktop window (pywebview) or any local browser}\\ React + Vite UI $\cdot$ Overview $\cdot$ New Scan $\cdot$ Archive $\cdot$ Case File $\cdot$ Settings};
+    \node[box, text width=15.2cm] (api) at ($(ui.south)+(0,-0.75)$) {\textbf{FastAPI application} (\code{vestige/app/server.py})\\ scans $\cdot$ inspect $\cdot$ events $\cdot$ reports $\cdot$ exports $\cdot$ SPA fallback};
+    \node[box, text width=15.2cm] (mgr) at ($(api.south)+(0,-0.75)$) {\textbf{ScanManager / ScanStore} (\code{vestige/real/scanner.py})\\ one scan at a time $\cdot$ atomic \code{scan.json} $\cdot$ append-only \code{events.jsonl}};
+    \node[boxw, text width=4.75cm] (acq) at ($(mgr.south)+(-5.15,-0.95)$) {\textbf{acquire.py}\\ CRX / ZIP / CWS intake\\ manifest facts, tree hash};
+    \node[boxw, text width=4.75cm] (trg) at ($(mgr.south)+(0,-0.95)$) {\textbf{triggers.py}\\ HTTP + HTTPS trigger server\\ 127.0.0.1:80 / :443, synthetic pages};
+    \node[boxw, text width=4.75cm] (brw) at ($(mgr.south)+(5.15,-0.95)$) {\textbf{browser.py}\\ Playwright + CDP\\ \code{Extensions.*}, \code{Storage.*}, \code{ServiceWorker}};
+    \coordinate (bus) at ($(trg.south)+(0,-0.42)$);
+    \draw[arr] (ui.south) -- node[right, font=\tiny]{HTTP / JSON} (api.north);
+    \draw[arr] (api.south) -- node[right, font=\tiny]{in-process} (mgr.north);
+    \draw[arr] (mgr.south) -- ++(0,-0.32) -| (acq.north);
+    \draw[arr] (mgr.south) -- (trg.north);
+    \draw[arr] (mgr.south) -- ++(0,-0.32) -| (brw.north);
+    \draw[line width=0.8pt] (acq.south |- bus) -- (brw.south |- bus);
+    \draw[arr] (acq.south) -- (acq.south |- bus);
+    \draw[arr] (trg.south) -- (bus);
+    \draw[arr] (brw.south) -- (brw.south |- bus);
+    \node[box, text width=15.2cm] (rep) at ($(bus)+(0,-0.78)$) {\textbf{report.py $\cdot$ evidence ledger}\\ standalone HTML report + JSON export + evidence ZIP};
+    \draw[arr] (bus) -- (rep.north);
+  \end{tikzpicture}
+  \caption{High-level layered architecture of VESTIGE.}
+  \label{fig:arch}
+\end{figure}
+
+Table~\ref{tab:components} summarises the responsibility of each component and its principal interface. The scan manager is the only component that mutates case state; the acquisition, trigger and browser helpers are libraries called by the manager, while the API and the user interface only read persisted state and submit commands.
+
+\begin{table}[!htbp]
+\centering
+\caption{Architectural components and their responsibilities}
+\label{tab:components}
+\tabfont
+\begin{tabular}{@{}L{0.145\textwidth}L{0.275\textwidth}L{0.50\textwidth}@{}}
+\toprule
+\textbf{Component} & \textbf{Location} & \textbf{Responsibility} \\
+\midrule
+User interface & \code{ui/} (React, Vite, TypeScript) & Five routes; live pipeline and event stream; artifact ledger and detail drawer; report and export actions. \\
+Local API & \code{vestige/app/server.py} & FastAPI routes for health, browsers, overview, scans, events, inspection, reports, exports and SPA fallback. \\
+Scan manager & \code{vestige/real/scanner.py} & Single-worker executor, ten-stage pipeline, collectors, ledger merge, eviction ladder, retention, interrupted-scan recovery. \\
+Acquisition & \code{vestige/real/acquire.py} & Folder, CRX2/CRX3, ZIP/XPI and Chrome Web Store intake; manifest localisation; identity; tree hash; capability labels. \\
+Trigger server & \code{vestige/real/triggers.py} & Loopback HTTP and HTTPS listeners on ports 80 and 443; synthetic trigger pages; match-pattern planning. \\
+Browser helper & \code{vestige/real/browser.py} & Chromium detection; Playwright persistent context; CDP session; extension install and uninstall; storage clearing; page probes. \\
+Report & \code{vestige/real/report.py} & Standalone HTML report generation from the frozen ledger and case metadata. \\
+Controlled testbed & \code{runner.py}, \code{collectors.py}, \code{diff.py}, \code{evaluate.py}, \code{site.py} & S0--S7 calibration runs, snapshots, track classification, oracle and metrics. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Block Diagram}
+
+The block diagram in Figure~\ref{fig:block} shows how data moves through the workbench. Inputs enter from the extension source, the operator and, only for calibration, the controlled testbed. The intake block turns the source into a case directory with manifest facts. The trigger planner and loopback server produce the synthetic page set that the scan will exercise. The scan manager runs the ten-stage pipeline in the browser session, and the ledger consolidator merges every observation into the artifact records that feed the three output forms: the inline ledger, the standalone HTML report and the JSON and ZIP exports.
+
+\begin{figure}[!htbp]
+  \centering
+  \begin{tikzpicture}[
+      blk/.style={draw=boxline, fill=boxblue, rounded corners=1.5pt, align=center, font=\scriptsize, inner sep=3pt, minimum height=0.8cm},
+      src/.style={blk, fill=white, draw=black!55},
+      cal/.style={blk, fill=boxsand, draw=boxsandline, dashed},
+      arr/.style={-{Latex[length=2mm]}, semithick, draw=black!75}
+    ]
+    \node[src, text width=4.9cm] (s1) at (0,0) {\textbf{Extension source}\\ unpacked folder, CRX, ZIP/XPI,\\ Chrome Web Store ID or URL};
+    \node[src, text width=4.9cm] (s2) at (6.2,0) {\textbf{Operator}\\ source, browser engine,\\ capture options};
+    \node[cal, text width=4.9cm] (s3) at (12.4,0) {\textbf{Controlled testbed}\\ canary extensions A--E, control,\\ oracle (calibration only)};
+    \node[blk, text width=4.9cm] (b1) at (0,-1.75) {\textbf{Intake and manifest analysis}\\ localise strings, derive identity,\\ SHA-256 tree hash, capabilities};
+    \node[blk, text width=4.9cm] (b2) at (6.2,-1.75) {\textbf{Trigger planner and loopback server}\\ match patterns $\rightarrow$ synthetic pages\\ HTTP/HTTPS on 127.0.0.1};
+    \node[cal, text width=4.9cm] (b3) at (12.4,-1.75) {\textbf{Safety boundary}\\ host resolver $\rightarrow$ 127.0.0.1;\\ generated pages; no public proxying};
+    \node[blk, text width=17.0cm, minimum height=1.25cm] (pipe) at (6.2,-3.65) {\textbf{Scan manager: ten-stage pipeline in a disposable Chromium profile}\\ {[01 Prepare]} $\rightarrow$ {[02 Launch]} $\rightarrow$ {[03 Baseline]} $\rightarrow$ {[04 Install]} $\rightarrow$ {[05 Trigger]} $\rightarrow$ {[06 Uninstall]} $\rightarrow$ {[07 Residue]} $\rightarrow$ {[08 Evict]} $\rightarrow$ {[09 Disk]} $\rightarrow$ {[10 Report]}\\ collectors: network $\cdot$ DOM $\cdot$ storage writes $\cdot$ cookies $\cdot$ service worker $\cdot$ screenshots $\cdot$ page state};
+    \node[blk, text width=11.5cm] (ledger) at (6.2,-5.45) {\textbf{Evidence ledger consolidator}\\ key = (type, origin, container, key) $\cdot$ merge stages $\cdot$ baseline exclusion $\cdot$ status $\cdot$ eviction stage $\cdot$ survival trail};
+    \node[src, text width=4.9cm] (o1) at (0,-7.15) {\textbf{Inline ledger and case view}\\ \code{scan.json} $\cdot$ \code{events.jsonl}};
+    \node[src, text width=4.9cm] (o2) at (6.2,-7.15) {\textbf{Standalone report}\\ \code{report.html}};
+    \node[src, text width=4.9cm] (o3) at (12.4,-7.15) {\textbf{Exports}\\ JSON export $\cdot$ evidence ZIP\\ (raw profile excluded)};
+    \draw[arr] (s1) -- (b1);
+    \draw[arr] (s2) -- (b2);
+    \draw[arr] (s3) -- (b3);
+    \draw[arr] (b1.south) -- (b1.south |- pipe.north);
+    \draw[arr] (b2.south) -- (b2.south |- pipe.north);
+    \draw[arr] (b3.south) -- (b3.south |- pipe.north);
+    \draw[arr] (pipe.south) -- (ledger.north);
+    \draw[arr] (ledger.south) -- ++(0,-0.3) -| (o1.north);
+    \draw[arr] (ledger.south) -- (o2.north);
+    \draw[arr] (ledger.south) -- ++(0,-0.3) -| (o3.north);
+  \end{tikzpicture}
+  \caption{Block diagram of VESTIGE showing inputs, preparation blocks, the scan pipeline, ledger consolidation and outputs.}
+  \label{fig:block}
+\end{figure}
+
+\section{Use Case Diagram}
+
+Figure~\ref{fig:usecase} shows the actors and use cases of the workbench. The primary actor is the operator or auditor, who inspects an extension source, starts and monitors a scan, reviews the case file and ledger, opens artifact details, reads eviction and coverage, exports evidence and manages the archive and settings. A second actor, the researcher or developer, exercises the controlled testbed: running calibration batches, running dual-writer pairs and reviewing calibration metrics. The calibration use cases are separated from the operator use cases because they use a different set of inputs and are not part of the ordinary scan workflow.
+
+\begin{figure}[!htbp]
+  \centering
+  \begin{tikzpicture}[
+      uc/.style={draw=boxline, fill=boxblue, ellipse, align=center, font=\scriptsize, inner sep=1pt, minimum height=0.95cm, minimum width=6.0cm, text width=5.1cm},
+      act/.style={font=\scriptsize\bfseries, align=center}
+    ]
+    \draw[draw=black!65, rounded corners=3pt] (1.6,0.5) rectangle (16.4,-8.25);
+    \node[font=\scriptsize\bfseries, anchor=north west] at (1.7,0.45) {VESTIGE workbench};
+    % Actor: operator
+    \begin{scope}[shift={(0.72,-4.0)}]
+      \draw[thick] (0,0.42) circle (0.13);
+      \draw[thick] (0,0.29) -- (0,-0.05);
+      \draw[thick] (-0.22,0.18) -- (0.22,0.18);
+      \draw[thick] (0,-0.05) -- (-0.17,-0.36);
+      \draw[thick] (0,-0.05) -- (0.17,-0.36);
+      \node[act, below=1pt] at (0,-0.42) {Operator /\\ Auditor};
+    \end{scope}
+    % Actor: researcher
+    \begin{scope}[shift={(17.15,-5.5)}]
+      \draw[thick] (0,0.42) circle (0.13);
+      \draw[thick] (0,0.29) -- (0,-0.05);
+      \draw[thick] (-0.22,0.18) -- (0.22,0.18);
+      \draw[thick] (0,-0.05) -- (-0.17,-0.36);
+      \draw[thick] (0,-0.05) -- (0.17,-0.36);
+      \node[act, below=1pt] at (0,-0.42) {Researcher /\\ Developer};
+    \end{scope}
+    % Left column use cases (operator / auditor)
+    \node[uc] (a1) at (4.75,-0.05) {Inspect extension source and manifest};
+    \node[uc] (a2) at (4.75,-1.13) {Start, monitor or cancel a scan};
+    \node[uc] (a3) at (4.75,-2.21) {Review case file and evidence ledger};
+    \node[uc] (a4) at (4.75,-3.29) {Open artifact detail drawer};
+    \node[uc] (a5) at (4.75,-4.37) {Review eviction ladder and coverage};
+    \node[uc] (a6) at (4.75,-5.45) {Export report, JSON or evidence ZIP};
+    \node[uc] (a7) at (4.75,-6.53) {Search archive and delete a case};
+    \node[uc] (a8) at (4.75,-7.61) {Configure browser engines and retention};
+    % Right column use cases (researcher / developer)
+    \node[uc] (b1) at (12.35,-3.83) {Run controlled calibration batch};
+    \node[uc] (b2) at (12.35,-5.50) {Run dual-writer attribution pair};
+    \node[uc] (b3) at (12.35,-7.17) {Review calibration metrics};
+    % Operator associations
+    \foreach \u in {a1,a2,a3,a4,a5,a6,a7,a8} { \draw[black!68] (0.93,-3.82) -- (\u.west); }
+    % Researcher associations
+    \foreach \u in {b1,b2,b3} { \draw[black!68] (16.94,-5.32) -- (\u.east); }
+  \end{tikzpicture}
+    \caption{Use case diagram of VESTIGE: operator/auditor use cases and controlled-testbed researcher use cases.}
+  \label{fig:usecase}
+\end{figure}
+
+\section{Sequence Diagram}
+
+Figure~\ref{fig:sequence} traces a complete scan as a sequence of messages among six participants: the user interface, the local API, the scan manager, the loopback trigger server, Chromium driven through CDP, and the case store. The shaded bands mark the ten pipeline stages. The diagram makes two design decisions explicit: the API acknowledges a scan submission immediately while the manager executes the pipeline in its worker, and every stage ends with a durable write to the case store so that progress survives a page reload or a client disconnect.
+
+\begin{figure}[!htbp]
+  \centering
+  \begin{tikzpicture}[
+      font=\scriptsize,
+      hdr/.style={draw=boxline, fill=boxblue, rounded corners=1.5pt, align=center, font=\scriptsize\bfseries, minimum width=2.0cm, minimum height=0.72cm, inner sep=2pt},
+      msg/.style={-{Latex[length=1.7mm]}, semithick, draw=black!80},
+      ret/.style={-{Latex[length=1.7mm]}, semithick, dashed, draw=black!65},
+      lbl/.style={font=\tiny, inner sep=1.2pt, fill=white},
+      band/.style={fill=boxblue!55}
+    ]
+    % bands (drawn first)
+    \fill[band] (0,0.45) rectangle (17.7,-1.35);   % Prepare
+    \fill[band] (0,-1.35) rectangle (17.7,-2.55);  % Launch
+    \fill[band] (0,-2.55) rectangle (17.7,-3.65);  % Baseline
+    \fill[band] (0,-3.65) rectangle (17.7,-4.80);  % Install
+    \fill[band] (0,-4.80) rectangle (17.7,-6.15);  % Trigger
+    \fill[band] (0,-6.15) rectangle (17.7,-7.30);  % Uninstall
+    \fill[band] (0,-7.30) rectangle (17.7,-8.55);  % Residue
+    \fill[band] (0,-8.55) rectangle (17.7,-10.05); % Evict
+    \fill[band] (0,-10.05) rectangle (17.7,-12.45);% Disk + Report
+    \foreach \y/\lab in {-0.45/Prepare, -1.95/Launch, -3.10/Baseline, -4.22/Install, -5.47/Trigger, -6.72/Uninstall, -7.92/Residue, -9.30/Evict, -11.25/Disk + Report} {
+      \node[rotate=90, font=\tiny\bfseries, text=black!70, anchor=center] at (0.32,\y) {\lab};
+    }
+    % lifelines
+    \foreach \x/\name/\w in {2.2/User (UI)/1.7, 5.1/Local API/1.6, 8.1/ScanManager/2.0, 11.0/Trigger server/2.2, 14.0/Chromium + CDP/2.3, 16.6/Case store/1.7} {
+      \node[hdr, minimum width=\w cm] (h-\x) at (\x,0.0) {\name};
+      \draw[dashed, black!45] (\x,-0.38) -- (\x,-12.45);
+    }
+    % Prepare
+    \draw[msg] (2.2,-0.62) -- node[lbl, above]{POST /api/scans} (5.1,-0.62);
+    \draw[msg] (5.1,-0.90) -- node[lbl, above]{submit(source, browser, options)} (8.1,-0.90);
+    \draw[msg] (8.1,-1.18) -- node[lbl, above]{create case} (16.6,-1.18);
+    \draw[ret] (5.1,-1.02) -- node[lbl, above]{202 scan id} (2.2,-1.02);
+    % Launch
+    \draw[msg] (8.1,-1.62) -- node[lbl, above]{start loopback listeners} (11.0,-1.62);
+    \draw[msg] (8.1,-1.92) -- node[lbl, above]{launch persistent context + fresh profile} (14.0,-1.92);
+    \draw[ret] (14.0,-2.22) -- node[lbl, above]{CDP session ready} (8.1,-2.22);
+    % Baseline
+    \draw[msg] (8.1,-2.82) -- node[lbl, above]{navigate trigger pages} (14.0,-2.82);
+    \draw[msg] (8.1,-3.14) -- node[lbl, above]{baseline snapshot (site\_boot excluded)} (16.6,-3.14);
+    % Install
+    \draw[msg] (8.1,-3.92) -- node[lbl, above]{Extensions.loadUnpacked(path)} (14.0,-3.92);
+    \draw[ret] (14.0,-4.22) -- node[lbl, above]{extension id (verified)} (8.1,-4.22);
+    \draw[msg] (8.1,-4.52) -- node[lbl, above]{wait for worker / extension target} (14.0,-4.52);
+    % Trigger
+    \draw[msg] (8.1,-5.08) -- node[lbl, above]{visit pages + run\_id + canary; click trigger} (14.0,-5.08);
+    \draw[msg] (14.0,-5.38) -- node[lbl, above]{HTTP(S) requests} (11.0,-5.38);
+    \draw[ret] (11.0,-5.66) -- node[lbl, above]{synthetic page} (14.0,-5.66);
+    \draw[ret] (14.0,-5.96) -- node[lbl, above]{requests, DOM, storage, cookies, worker, screens} (8.1,-5.96);
+    % Uninstall
+    \draw[msg] (8.1,-6.42) -- node[lbl, above]{Extensions.uninstall(id); verify target gone} (14.0,-6.42);
+    \draw[msg] (8.1,-6.74) -- node[lbl, above]{append S3 snapshot + events} (16.6,-6.74);
+    \draw[msg] (8.1,-7.04) -- node[lbl, above]{stream events / status} (5.1,-7.04);
+    % Residue
+    \draw[msg] (8.1,-7.52) -- node[lbl, above]{reload; reopen tab; restart profile} (14.0,-7.52);
+    \draw[ret] (14.0,-7.82) -- node[lbl, above]{residual state per stage} (8.1,-7.82);
+    \draw[msg] (8.1,-8.12) -- node[lbl, above]{merge S3--S6 observations} (16.6,-8.12);
+    % Evict
+    \draw[msg] (8.1,-8.82) -- node[lbl, above]{S7a cookies $\rightarrow$ S7b web storage} (14.0,-8.82);
+    \draw[msg] (8.1,-9.12) -- node[lbl, above]{S7c unregister $\rightarrow$ S7d CacheStorage $\rightarrow$ S7 all} (14.0,-9.12);
+    \draw[ret] (14.0,-9.42) -- node[lbl, above]{first-absent stage per artifact} (8.1,-9.42);
+    \draw[msg] (8.1,-9.72) -- node[lbl, above]{append eviction results} (16.6,-9.72);
+    % Disk + report
+    \draw[msg] (8.1,-10.30) -- node[lbl, above]{disk manifest; delete profile (default)} (16.6,-10.30);
+    \draw[msg] (8.1,-10.60) -- node[lbl, above]{close browser} (14.0,-10.60);
+    \draw[msg] (8.1,-10.90) -- node[lbl, above]{freeze ledger; write report.html + exports} (16.6,-10.90);
+    \draw[msg] (2.2,-11.25) -- node[lbl, above]{GET report / export / evidence.zip} (5.1,-11.25);
+    \draw[ret] (5.1,-11.55) -- node[lbl, above]{HTML / JSON / ZIP} (2.2,-11.55);
+    \draw[msg] (5.1,-11.85) -- node[lbl, above]{poll scan state + events after seq} (8.1,-11.85);
+    \draw[ret] (8.1,-12.15) -- node[lbl, above]{case state + new events} (5.1,-12.15);
+  \end{tikzpicture}
+  \caption{Sequence diagram of a complete scan across the ten pipeline stages.}
+  \label{fig:sequence}
+\end{figure}
+
+\section{Data Flow and the Evidence Ledger}
+
+The ten-stage pipeline of Figure~\ref{fig:pipeline} defines the data flow of every scan. Stages 01--05 prepare and exercise the extension, stage 06 removes it, stages 07--08 measure residue and apply the eviction ladder, stage 09 reads the disk manifest and stage 10 freezes the ledger. The pipeline is the same for the real scanner and, in its extended S0--S7 form with reload, tab-reopen and restart observations, for the controlled testbed.
+
+\begin{figure}[!htbp]
+  \centering
+  \begin{tikzpicture}[
+      st/.style={draw=boxline, fill=boxblue, rounded corners=2pt, align=center, font=\scriptsize, text width=3.05cm, minimum height=1.25cm, inner sep=3pt},
+      arr/.style={-{Latex[length=2mm]}, semithick, draw=black!80}
+    ]
+    \node[st] (s1) at (0,0) {\textbf{01 Prepare}\\ copy source, parse manifest, hash, identity};
+    \node[st] at (3.65,0) (s2) {\textbf{02 Launch}\\ fresh profile, Chromium, loopback DNS};
+    \node[st] at (7.30,0) (s3) {\textbf{03 Baseline}\\ visit generated pages, record site-native state};
+    \node[st] at (10.95,0) (s4) {\textbf{04 Install}\\ CDP loadUnpacked, verify target and worker};
+    \node[st] at (14.60,0) (s5) {\textbf{05 Trigger}\\ visit pages, click trigger, collect evidence};
+    \node[st] at (14.60,-1.95) (s6) {\textbf{06 Uninstall}\\ CDP uninstall, verify target disappearance};
+    \node[st] at (10.95,-1.95) (s7) {\textbf{07 Residue}\\ revisit pages without the extension};
+    \node[st] at (7.30,-1.95) (s8) {\textbf{08 Evict}\\ S7a, S7b, S7c, S7d, S7 with re-reads};
+    \node[st] at (3.65,-1.95) (s9) {\textbf{09 Disk}\\ profile file-presence manifest};
+    \node[st] at (0,-1.95) (s10) {\textbf{10 Report}\\ freeze ledger; HTML, JSON, ZIP};
+    \draw[arr] (s1) -- (s2); \draw[arr] (s2) -- (s3); \draw[arr] (s3) -- (s4); \draw[arr] (s4) -- (s5);
+    \draw[arr] (s5) -- (s6);
+    \draw[arr] (s6) -- (s7); \draw[arr] (s7) -- (s8); \draw[arr] (s8) -- (s9); \draw[arr] (s9) -- (s10);
+  \end{tikzpicture}
+  \caption{Ten-stage evidence collection workflow of VESTIGE.}
+  \label{fig:pipeline}
+\end{figure}
+
+Every collected object is stored as a ledger entry. Table~\ref{tab:ledgerfields} lists the fields of an entry and their meaning. The identifier is the tuple of type, origin, container and key, rendered as a pipe-separated string, so the same object observed at different stages resolves to the same entry. The value hash is the SHA-256 digest of the bounded preview, prefixed with \code{sha256:}; this lets two observations be compared, and lets an exported report be checked, without reproducing the full stored value.
+
+\begin{table}[!htbp]
+\centering
+\caption{Fields of an evidence ledger artifact}
+\label{tab:ledgerfields}
+\tabfont
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}L{0.155\textwidth}L{0.31\textwidth}L{0.46\textwidth}@{}}
+\toprule
+\textbf{Field} & \textbf{Type / example} & \textbf{Meaning} \\
+\midrule
+\code{id} & string, \code{localStorage|origin|...|key} & Stable identifier composed from type, origin, container and key. \\
+\code{type} & \code{cookie}, \code{localStorage}, \code{indexeddb}, \code{cache\_storage}, \code{service\_worker}, \code{dom}, \code{script}, \code{network}, \code{disk} & Artifact family used for filtering, grouping and evaluation. \\
+\code{origin} & URL origin or scope & Page origin, cookie domain, worker scope or profile path that owns the object. \\
+\code{container} & storage family or page location & Where the object lives, such as a storage key namespace, cache name or document. \\
+\code{key} & string & Object key, cookie name, script global name or file path. \\
+\code{status} & \code{persistent}, \code{residual}, \code{evicted}, \code{observed}, \code{reference} & Lifecycle classification (Table~\ref{tab:status}). \\
+\code{confidence} & \code{observed} or controlled tier & How directly the object was attributed (Table~\ref{tab:tiers}). \\
+\code{first\_seen}, \code{last\_seen} & stage identifier & First and last stage at which the object was observed. \\
+\code{evicted\_at} & stage identifier or null & First eviction operation after which the object was absent. \\
+\code{value\_preview} & string, at most 320 characters & Bounded, redacted preview of the stored value. \\
+\code{value\_hash} & \code{sha256:...} & Digest of the preview for comparison and integrity checks. \\
+\code{metadata} & object & Type-specific facts such as HttpOnly flag, path, cache name or page URL. \\
+\code{survival} & ordered stage list & Trail of present/absent observations across stages. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[!htbp]
+\centering
+\caption{Artifact status values and their meanings}
+\label{tab:status}
+\tabfont
+\begin{tabular}{@{}L{0.15\textwidth}L{0.76\textwidth}@{}}
+\toprule
+\textbf{Status} & \textbf{Meaning} \\
+\midrule
+\code{persistent} & Still present after the final site-data clear stage. \\
+\code{residual} & Present after extension uninstall, including objects that later disappear during eviction. \\
+\code{evicted} & Observed after uninstall and subsequently absent after a recorded cleanup stage. \\
+\code{observed} & Seen while the extension was active, but not classified as residual after removal. \\
+\code{reference} & Profile metadata or file reference, excluded from residual totals and tracked separately. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[!htbp]
+\centering
+\caption{Confidence tiers used in the controlled testbed}
+\label{tab:tiers}
+\tabfont
+\begin{tabular}{@{}L{0.13\textwidth}L{0.56\textwidth}L{0.23\textwidth}@{}}
+\toprule
+\textbf{Tier} & \textbf{Required evidence} & \textbf{Enters strong matrix?} \\
+\midrule
+Confirmed & Namespace + run identifier + unique active-writer canary + oracle event for the class & Yes \\
+Probable & Namespace + run identifier + unique active-writer canary & Yes \\
+Possible & Canary only, or oracle only & No; retained in the ledger \\
+Unattributed & No canary or namespace; includes all baseline artifacts & No \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Artifacts already present at baseline are excluded from residual counts, and profile-file hits are labelled \code{reference}. In real scans, the confidence value is the direct label \code{observed}, because no canary cooperation is assumed. The ledger also states that an eviction stage means ``the first operation in the fixed order after which an object was no longer observed''; it does not prove that the operation independently caused removal.
+
+\section{Selective Eviction Ladder}
+
+Most cleanup interfaces treat ``clear site data'' as one operation. VESTIGE instead decomposes cleanup into four narrower operations applied cumulatively before the final clear, as shown in Table~\ref{tab:ladder}. Each operation is issued through \code{Storage.clearDataForOrigin} with a specific storage type, followed by a reload and a fresh read of every tracked container. This exposes the ordering of removal at artifact-class granularity.
+
+\begin{table}[!htbp]
+\centering
+\caption{Ordered selective eviction ladder}
+\label{tab:ladder}
+\tabfont
+\begin{tabular}{@{}L{0.075\textwidth}L{0.245\textwidth}L{0.265\textwidth}L{0.315\textwidth}@{}}
+\toprule
+\textbf{Stage} & \textbf{Operation} & \textbf{Storage type} & \textbf{Target} \\
+\midrule
+S7a & Cookies only & \code{cookies} & Browser cookies for the origin, including HttpOnly cookies. \\
+S7b & localStorage + IndexedDB & \code{local\_storage,indexeddb} & Web storage containers of the origin. \\
+S7c & Service-worker unregistration & \code{service\_workers} & Worker registration for the origin. \\
+S7d & CacheStorage only & \code{cache\_storage} & Cache entries belonging to the origin. \\
+S7 & All remaining site data & \code{all} & Final site-data cleanup. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Figure~\ref{fig:ladder} shows the ladder as it appears in the case view. The sequence is cumulative and ordered, and the report states its limitation next to the table: an earlier operation can mask a later one's effect, so the eviction stage is an ordered minimal stage rather than an independence proof. The documented controlled testbed found that service-worker unregistration removed the registration but left CacheStorage in place until the explicit CacheStorage stage. Chapter~6 shows the same ordering reproduced by the real scan pipeline.
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=0.96\textwidth]{case-ladder.jpg}
+  \caption{Case view of the staged cleanup ladder and the order in which eviction operations are applied.}
+  \label{fig:ladder}
+\end{figure}
+
+\section{Controlled Attribution and Safety Boundary}
+
+\subsection{Controlled Attribution Protocol}
+
+The controlled testbed adds a stronger attribution layer when calibration extensions are used. Its mechanisms are: a random page-derived canary per active writer, generated fresh for each run; a shared run identifier inside every controlled value; namespace checks on the keys written by the calibration extensions; an independent oracle stream that records what each extension reports doing and is never read by the storage collector; a no-write control extension with the same permissions and oracle path; and dual-writer runs in which overlapping artifact classes are resolved by canary rather than by class guesswork. Table~\ref{tab:persistclasses} lists the persistence classes computed by the testbed, and Figure~\ref{fig:method} shows the method panel that explains the scan to the operator in the interface.
+
+\begin{table}[!htbp]
+\centering
+\caption{Persistence classes used by the controlled testbed}
+\label{tab:persistclasses}
+\tabfont
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}L{0.315\textwidth}L{0.64\textwidth}@{}}
+\toprule
+\textbf{Class} & \textbf{Definition} \\
+\midrule
+\code{volatile\_tab} & Present at S3 (after removal in the open tab), absent at S4 (after reload). \\
+\code{reload\_persistent\_tab\_closed} & Survives reload, absent after tab close. \\
+\code{session\_persistent} & Survives reload and tab reopen, absent after browser restart. \\
+\code{restart\_persistent} & Survives browser restart, absent after site-data clear. \\
+\code{clear\_resistant} & Survives the S7 all-data clear and reload. \\
+\code{removed\_on\_uninstall} & Present before removal (S2), absent after removal (S3). \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=0.96\textwidth]{case-method.jpg}
+  \caption{Method panel documenting the scan method: baseline observation, controlled execution, removal and post-removal checks.}
+  \label{fig:method}
+\end{figure}
+
+\subsection{Safety Boundary}
+
+The safety boundary has three parts. First, Chromium is launched with host resolution mapped to loopback, so every hostname resolves to \code{127.0.0.1} and extension traffic cannot reach the public internet. Second, locally generated HTTP and HTTPS trigger pages are served by the local trigger server on ports 80 and 443; every path is handled locally, the server logs requests and it never proxies them. Third, each scan receives a fresh profile inside its case directory, and the profile is deleted by default once the disk manifest has been read. The interface repeats the boundary in plain language: behaviour, not intent; synthetic, loopback-only; a scan is not a safety verdict.
+
+The boundary is a reduction of risk, not a guarantee of invisibility. An extension can still attempt real network requests, which the host resolver sends to loopback, where they fail or reach the trigger server. A determined extension can recognise synthetic hosts or automation and behave differently, and a scan whose generated pages do not exercise a dormant branch will not observe that branch. VESTIGE therefore reports observed behaviour under the test conditions and states coverage limits next to every result.

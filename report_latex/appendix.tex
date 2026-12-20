@@ -1,0 +1,566 @@
+% =====================================================================
+%  APPENDIX A -- SAMPLE SOURCE CODE
+% =====================================================================
+\clearpage
+\phantomsection
+\addcontentsline{toc}{chapter}{APPENDIX A: SAMPLE SOURCE CODE}
+\thispagestyle{empty}
+\vspace*{\fill}
+\begin{center}
+  {\fontsize{20}{26}\selectfont\bfseries APPENDIX A\par}
+  \vspace{8pt}
+  {\fontsize{20}{26}\selectfont\bfseries SAMPLE SOURCE CODE\par}
+\end{center}
+\vspace*{\fill}
+\clearpage
+\setcounter{section}{0}
+\setcounter{subsection}{0}
+\setcounter{lstlisting}{0}
+\renewcommand{\thesection}{A.\arabic{section}}
+\renewcommand{\thesubsection}{\thesection.\arabic{subsection}}
+\renewcommand{\theHsection}{A.\arabic{section}}
+\renewcommand{\theHsubsection}{\thesection.\arabic{subsection}}
+\renewcommand{\thelstlisting}{A.\arabic{lstlisting}}
+\makeatletter
+\@ifundefined{theHlstlisting}{\newcommand{\theHlstlisting}{appA.\arabic{lstlisting}}}{\renewcommand{\theHlstlisting}{appA.\arabic{lstlisting}}}
+\makeatother
+\renewcommand{\lstlistingname}{Listing}
+
+This appendix lists representative excerpts from the VESTIGE 0.2.0 source tree so that the mechanisms described in Chapters~3 and~4 can be read alongside the code that implements them. Excerpts are taken verbatim from the repository files under \code{vestige/real/} and the controlled extension directory; each listing names its source file and line range, and omitted spans between non-contiguous ranges are marked by a comment such as \code{\# [...]}. Non-ASCII punctuation has been rendered in ASCII so the code typesets in a monospaced font. The listings are illustrative samples, not the complete source: the full modules, compiled front end and controlled testbed are in the project repository [11].
+
+\section{Extension Intake and Identity}
+
+Listing~\ref{lst:crx} shows the protobuf walk that extracts the public keys and embedded identifier from a CRX3 header, the identifier derivations and the CRX3 branch of \code{parse\_crx}. Every candidate key is compared with the embedded identifier; if none matches, intake fails rather than substituting a different identifier. The CRX2 branch remains for legacy archives. The zip payload is passed to the safe extractor of Section~4.2, which rejects absolute paths, parent-directory components and symbolic links before anything is written to disk.
+
+\needspace{3\baselineskip}
+\begin{lstlisting}[language=Python,caption={CRX3 header parsing and extension identity derivation (acquire.py, lines 202--222 and 235--265)},label={lst:crx},captionpos=t]
+def _crx3_header(header: bytes) -> tuple[list[str], bytes | None]:
+    """Return (base64 public keys, raw crx id) from a CRX3 header.
+
+    A CRX3 header can carry several proofs: the publisher key and the
+    extension's own key. The extension id is derived from the latter, so callers
+    must compare every key against the embedded id rather than taking the first.
+    """
+    public_keys: list[str] = []
+    crx_id: bytes | None = None
+    for number, wire, value in _protobuf_fields(header):
+        if number in (2, 3) and wire == 2:
+            # AsymmetricKeyProof { public_key = 1; signature = 2; }
+            for sub_number, sub_wire, sub_value in _protobuf_fields(value):
+                if sub_number == 1 and sub_wire == 2:
+                    public_keys.append(base64.b64encode(sub_value).decode("ascii"))
+        elif number == 10000 and wire == 2:
+            # SignedData { crx_id = 1; }
+            for sub_number, sub_wire, sub_value in _protobuf_fields(value):
+                if sub_number == 1 and sub_wire == 2:
+                    crx_id = sub_value
+    return public_keys, crx_id
+# [...]
+def parse_crx(data: bytes) -> tuple[bytes, str | None, str | None]:
+    """Return (zip bytes, base64 public key, extension id)."""
+    if len(data) < 12 or data[:4] != b"Cr24":
+        raise AcquireError("not a CRX file (missing Cr24 magic)")
+    version = struct.unpack_from("<I", data, 4)[0]
+    if version == 3:
+        header_size = struct.unpack_from("<I", data, 8)[0]
+        header_end = 12 + header_size
+        if header_end > len(data):
+            raise AcquireError("truncated CRX3 header")
+        keys, raw_id = _crx3_header(data[12:header_end])
+        embedded_id = (
+            _id_from_raw_crx_id(raw_id) if raw_id and len(raw_id) >= 16 else None
+        )
+        key_b64 = None
+        ext_id = embedded_id
+        for key in keys:
+            derived = _id_from_public_key(key)
+            if embedded_id is None or derived == embedded_id:
+                key_b64 = key
+                ext_id = derived
+                break
+        if key_b64 is None and keys:
+            # No proof matched the embedded id: keep the first key but do not
+            # silently substitute a different id for the signed one.
+            derived = _id_from_public_key(keys[0])
+            if embedded_id is not None:
+                raise AcquireError("CRX public key does not match embedded extension id")
+            key_b64 = keys[0]
+            ext_id = derived
+        return data[header_end:], key_b64, ext_id
+\end{lstlisting}
+
+\section{Trigger Planning and Match Patterns}
+
+Listing~\ref{lst:triggers} reproduces the match-pattern conversion and the trigger planner of Section~4.3. Wildcard hosts are mapped to \code{probe.<domain>}, wildcard path segments to the literal segment \code{probe}, and \code{<all\_urls>} to the generic \code{vestige.test} origin. The planner de-duplicates URLs, keeps the generic origin first, stops at the requested limit and falls back to the generic origin if every declared pattern uses an unsupported scheme such as \code{file://}.
+
+\needspace{3\baselineskip}
+\begin{lstlisting}[language=Python,caption={Match-pattern conversion and bounded trigger planning (triggers.py, lines 56--118)},label={lst:triggers},captionpos=t]
+def match_pattern_to_url(pattern: str) -> str | None:
+    pattern = pattern.strip()
+    if not pattern:
+        return None
+    if pattern == "<all_urls>":
+        return "https://vestige.test/"
+    if "://" not in pattern:
+        return None
+    scheme, rest = pattern.split("://", 1)
+    if scheme not in ("http", "https", "*"):
+        return None
+    if "/" in rest:
+        host, path = rest.split("/", 1)
+        path = "/" + path
+    else:
+        host, path = rest, "/"
+    if host == "*":
+        host = "vestige.test"
+    elif host.startswith("*."):
+        host = "probe." + host[2:]
+    if not host or host.startswith("."):
+        return None
+    if scheme == "*":
+        scheme = "https"
+    if "*" in path:
+        path = path.replace("*", "probe")
+    if not path.startswith("/"):
+        path = "/" + path
+    return f"{scheme}://{host}{path}"
+
+
+def plan_triggers(bundle: ExtensionBundle, limit: int = 8) -> list[TriggerPage]:
+    pages: list[TriggerPage] = []
+    seen: set[str] = set()
+
+    def add(pattern: str) -> None:
+        url = match_pattern_to_url(pattern)
+        if not url or url in seen:
+            return
+        parsed = urlparse(url)
+        if not parsed.hostname:
+            return
+        seen.add(url)
+        pages.append(
+            TriggerPage(
+                url=url,
+                host=parsed.hostname,
+                scheme=parsed.scheme,
+                pattern=pattern,
+                path=parsed.path or "/",
+            )
+        )
+
+    add("https://vestige.test/")
+    for pattern in bundle.all_matches:
+        add(pattern)
+        if len(pages) >= limit:
+            break
+    # If every declared pattern is unsupported (file://, ftp://), still run
+    # the generic origin so the extension worker gets a chance to start.
+    if not pages:
+        add("<all_urls>")
+    return pages
+\end{lstlisting}
+
+\section{Browser Launch and Service-Worker Tracking}
+
+Listing~\ref{lst:baseargs} lists the fixed Chromium arguments of the real pipeline. The host-resolver rule \code{MAP * 127.0.0.1} is the safety boundary of Section~4.4: with the loopback trigger server it keeps every request on the local machine, while the remaining switches suppress first-run flows, background networking, component updates and translation so a scan starts from a quiet browser. Listing~\ref{lst:swjoin} shows the \code{service\_workers} method: it reads the registration and version dictionaries kept by the \code{ServiceWorker} event handlers, filters by origin, joins each registration to its versions and discards a registration with no version, because Chromium can emit a bare registration while installation is failing.
+
+\needspace{3\baselineskip}
+\begin{lstlisting}[language=Python,caption={Fixed Chromium launch arguments (browser.py, lines 20--35)},label={lst:baseargs},captionpos=t]
+BASE_ARGS = [
+    "--no-first-run",
+    "--no-default-browser-check",
+    "--disable-background-networking",
+    "--disable-component-update",
+    "--disable-sync",
+    "--disable-default-apps",
+    "--disable-features=Translate,OptimizationHints,MediaRouter,DialMediaRouteProvider,AutofillServerCommunication",
+    "--metrics-recording-only",
+    "--enable-unsafe-extension-debugging",
+    # Every hostname resolves to the loopback trigger server. This is the
+    # safety boundary: the scanned extension cannot contact a real site.
+    "--host-resolver-rules=MAP * 127.0.0.1",
+    "--ignore-certificate-errors",
+    "--allow-insecure-localhost",
+]
+\end{lstlisting}
+
+\needspace{3\baselineskip}
+\begin{lstlisting}[language=Python,caption={Service-worker registrations joined to their version records (browser.py, lines 639--692)},label={lst:swjoin},captionpos=t]
+    def service_workers(self, origin: str | None = None) -> list[dict[str, Any]]:
+        """Return registrations Chromium knows about, including pre-activation.
+
+        Registration events are scoped by page target rather than page JS, so
+        this survives a page whose synchronous registration race would make
+        ``navigator.serviceWorker.getRegistrations()`` appear empty.
+        """
+        with self._sw_lock:
+            registrations = list(self._sw_registrations.values())
+            versions = list(self._sw_versions.values())
+        prefix = (origin or "").rstrip("/") + "/" if origin else ""
+        out: list[dict[str, Any]] = []
+        for registration in registrations:
+            scope = str(registration.get("scopeURL") or "")
+            if prefix and not (scope + "/").startswith(prefix):
+                continue
+            by_status: dict[str, dict[str, Any]] = {}
+            for version in versions:
+                if version.get("registrationId") != registration.get("registrationId"):
+                    continue
+                by_status.setdefault(str(version.get("status") or ""), version)
+            # A registration without any version is not observable evidence:
+            # Chromium emits the registration before (or sometimes without)
+            # a version event when installation fails. Never count a bare
+            # scope as a service worker or it can masquerade as residue.
+            if not by_status:
+                continue
+
+            def entry(status: str) -> dict[str, Any] | None:
+                version = by_status.get(status)
+                if not version:
+                    return None
+                return {
+                    "scriptURL": str(version.get("scriptURL") or ""),
+                    "state": str(version.get("status") or ""),
+                }
+
+            installing = by_status.get("installing") or by_status.get("new")
+            out.append(
+                {
+                    "scope": scope,
+                    "active": entry("activated"),
+                    "waiting": entry("installed"),
+                    "installing": (
+                        {
+                            "scriptURL": str(installing.get("scriptURL") or ""),
+                            "state": str(installing.get("status") or ""),
+                        }
+                        if installing
+                        else None
+                    ),
+                }
+            )
+        return out
+\end{lstlisting}
+
+\section{Scan Stages and Evidence Records}
+
+Listing~\ref{lst:stages} defines the ten stages of the real pipeline and the four selective eviction stages that follow \code{S6}, together with the final \code{S7} clear. Listing~\ref{lst:artifact} shows how one artifact record is built. The visible identity is composed from type, origin, container and key; the preview is bounded to a short string; and the preview is hashed so that two observations of the same object can be compared without the case retaining the full value.
+
+\needspace{3\baselineskip}
+\begin{lstlisting}[language=Python,caption={Pipeline stages and selective eviction stages (scanner.py, lines 28--47)},label={lst:stages},captionpos=t]
+STAGES = [
+    ("prepare", "Prepare extension"),
+    ("launch", "Launch isolated browser"),
+    ("baseline", "Capture baseline"),
+    ("install", "Install extension"),
+    ("trigger", "Run declared pages"),
+    ("uninstall", "Uninstall extension"),
+    ("residue", "Collect residue"),
+    ("evict", "Selective eviction"),
+    ("disk", "Disk evidence"),
+    ("report", "Build report"),
+]
+
+EVICTION_STAGES = [
+    ("S7a", "cookies", "cookies only"),
+    ("S7b", "local_storage,indexeddb", "localStorage + IndexedDB"),
+    ("S7c", "service_workers", "service-worker unregister"),
+    ("S7d", "cache_storage", "CacheStorage only"),
+]
+FINAL_STAGE = "S7"
+\end{lstlisting}
+
+\needspace{3\baselineskip}
+\begin{lstlisting}[language=Python,caption={Artifact record construction with bounded preview and digest (scanner.py, lines 58--102)},label={lst:artifact},captionpos=t]
+def _sha(value: str) -> str:
+    return "sha256:" + hashlib.sha256(value.encode("utf-8")).hexdigest()
+
+
+def _preview(value: Any, limit: int = 320) -> str:
+    if isinstance(value, str):
+        text = value
+    else:
+        try:
+            text = json.dumps(value, ensure_ascii=False, sort_keys=True)
+        except Exception:
+            text = str(value)
+    text = text.replace("\r", "").replace("\n", "\\n")
+    return text[:limit] + ("..." if len(text) > limit else "")
+
+
+def _artifact(
+    *,
+    artifact_type: str,
+    origin: str,
+    container: str,
+    key: str,
+    value: Any,
+    metadata: dict[str, Any] | None = None,
+    status: str = "observed",
+    confidence: str = "observed",
+) -> dict[str, Any]:
+    preview = _preview(value)
+    artifact_id = f"{artifact_type}|{origin}|{container}|{key}"
+    return {
+        "id": artifact_id,
+        "type": artifact_type,
+        "origin": origin,
+        "container": container,
+        "key": key,
+        "value_preview": preview,
+        "value_hash": _sha(preview),
+        "size": len(preview),
+        "metadata": metadata or {},
+        "status": status,
+        "confidence": confidence,
+        "first_seen": "active",
+        "last_seen": "active",
+        "evicted_at": None,
+    }
+\end{lstlisting}
+
+\section{Track Construction and Confidence Classification}
+
+Listing~\ref{lst:tracks} builds tracks by walking the snapshots in stage order and merging artifacts that share an identity, recording the stages, previews, hashes and metadata seen on the way. Listing~\ref{lst:classify} is the confidence decision of Section~3.9 in executable form. Canary matches and the namespace test first determine whether and to whom the track can be attributed; oracle support is then looked up for the attributed writer only; and the four tiers follow from the combination. A track whose value carries two writers' canaries is marked ambiguous and is not assigned to either writer.
+
+\needspace{3\baselineskip}
+\begin{lstlisting}[language=Python,caption={Track construction across snapshots (diff.py, lines 160--182)},label={lst:tracks},captionpos=t]
+def build_tracks(snapshots: dict[str, dict[str, Any]]) -> list[Track]:
+    tracks: dict[str, Track] = {}
+    for stage in STAGES:
+        snapshot = snapshots.get(stage)
+        if not snapshot:
+            continue
+        for raw in _snapshot_artifacts(snapshot):
+            artifact = Artifact.from_dict(raw)
+            track = tracks.get(artifact.identity)
+            if track is None:
+                track = Track(
+                    identity=artifact.identity,
+                    type=artifact.type,
+                    origin=artifact.origin,
+                    container=artifact.container,
+                    key=artifact.key,
+                )
+                tracks[artifact.identity] = track
+            track.stages.add(stage)
+            track.previews[stage] = raw.get("value_preview", "")
+            track.hashes[stage] = raw.get("value_hash", "")
+            track.metadata.update(raw.get("metadata", {}))
+    return list(tracks.values())
+\end{lstlisting}
+
+\needspace{3\baselineskip}
+\begin{lstlisting}[language=Python,caption={Writer attribution and confidence tier assignment (diff.py, lines 194--246)},label={lst:classify},captionpos=t]
+def classify_track(
+    track: Track,
+    *,
+    canaries: dict[str, str],
+    run_id: str,
+    extensions: list[str],
+    oracle_events: list[dict[str, Any]],
+    extension_ids: dict[str, str],
+) -> dict[str, Any]:
+    blob = track.blob
+    canary_matches = [
+        ext for ext, canary in canaries.items() if canary and canary in blob
+    ]
+    canary_seen = bool(canary_matches)
+    ambiguous_canary = len(canary_matches) > 1
+    foreign_canary = False
+    attributed: str | None = None
+    if len(canary_matches) == 1:
+        candidate = canary_matches[0]
+        if candidate in extensions:
+            attributed = candidate
+        else:
+            foreign_canary = True
+    namespace_seen = bool(run_id) and run_id in blob and "vstg" in blob.lower()
+
+    all_oracle_classes = _oracle_classes(oracle_events)
+    owner_oracle_classes: set[str] = set()
+    if attributed:
+        for event in oracle_events:
+            cls = event.get("artifact_class") or event.get("artifact")
+            if not cls:
+                continue
+            if _event_supports_owner(
+                event,
+                attributed,
+                canaries=canaries,
+                extension_ids=extension_ids,
+                extensions=extensions,
+            ):
+                owner_oracle_classes.add(str(cls))
+    oracle_seen = track.type in (
+        owner_oracle_classes if attributed else all_oracle_classes
+    )
+    first = track.first_stage
+
+    if attributed and canary_seen and namespace_seen and oracle_seen:
+        confidence = "confirmed"
+    elif attributed and canary_seen and namespace_seen:
+        confidence = "probable"
+    elif canary_seen or oracle_seen:
+        confidence = "possible"
+    else:
+        confidence = "unattributed"
+\end{lstlisting}
+
+\section{Report Generation}
+
+Listing~\ref{lst:evictrows} renders the eviction rows of the standalone report, carrying the remaining object count forward from stage to stage. The surrounding renderer derives the behaviour paragraph from the recorded counts and states plainly when behavioural coverage was low instead of presenting an empty result as evidence of inactivity.
+
+\needspace{3\baselineskip}
+\begin{lstlisting}[language=Python,caption={Eviction ladder rows in the standalone scan report (report.py, lines 99--117)},label={lst:evictrows},captionpos=t]
+def _eviction_rows(scan: dict[str, Any]) -> str:
+    summary = scan.get("summary") or {}
+    by_stage = summary.get("evicted_by_stage") or {}
+    residual = int(summary.get("residual_total") or 0)
+    persistent = int(summary.get("persistent_total") or 0)
+    rows = []
+    remaining = residual
+    for stage in ("S7a", "S7b", "S7c", "S7d", "S7"):
+        removed = int(by_stage.get(stage) or 0)
+        remaining = max(0, remaining - removed)
+        rows.append(
+            "<tr>"
+            f'<td class="mono">{_e(stage)}</td>'
+            f'<td>{_e(STAGE_OPERATIONS[stage])}</td>'
+            f'<td class="num">{removed}</td>'
+            f'<td class="num">{remaining if stage != "S7" else persistent}</td>'
+            "</tr>"
+        )
+    return "".join(rows)
+\end{lstlisting}
+
+\section{Local API Path Guard and Evidence Archive}
+
+Listing~\ref{lst:api} shows the path check used for stored files and the evidence archive builder. The check resolves the requested path and rejects anything outside the case directory before testing whether the file exists. The archive builder walks the case directory, skips the disposable profile, and writes each member under a top-level directory named after the scan identifier.
+
+\needspace{3\baselineskip}
+\begin{lstlisting}[language=Python,caption={Path guard and evidence ZIP builder (server.py, lines 89--95 and 302--320)},label={lst:api},captionpos=t]
+def _file_under(root: Path, relative: str) -> Path:
+    candidate = (root / relative).resolve()
+    if root.resolve() not in candidate.parents and candidate != root.resolve():
+        raise HTTPException(status_code=400, detail="invalid path")
+    if not candidate.is_file():
+        raise HTTPException(status_code=404, detail="file not found")
+    return candidate
+# [...]
+    def scan_zip(scan_id: str, background: BackgroundTasks) -> FileResponse:
+        try:
+            scan = store.load(scan_id)
+        except FileNotFoundError:
+            raise HTTPException(status_code=404, detail="scan not found") from None
+        directory = store.scan_dir(scan_id)
+        fd, name = tempfile.mkstemp(prefix=f"vestige-{scan_id}-", suffix=".zip")
+        os.close(fd)
+        path = Path(name)
+        with zipfile.ZipFile(path, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+            for candidate in directory.rglob("*"):
+                if not candidate.is_file():
+                    continue
+                rel = candidate.relative_to(directory)
+                if str(rel).startswith("profile" + os.sep) or str(rel).startswith("profile/"):
+                    continue
+                archive.write(candidate, arcname=str(Path(scan_id) / rel))
+        background.add_task(lambda: path.unlink(missing_ok=True))
+        return FileResponse(path, media_type="application/zip", filename=f"{scan_id}-evidence.zip")
+\end{lstlisting}
+
+\section{Controlled Calibration Extension}
+
+Listings~\ref{lst:content} and \ref{lst:manifest} are taken from the combined calibration extension E\_COMBINED evaluated in Chapter~6. Its trigger routine injects the page-world heartbeat and service-worker injectors, writes localStorage, IndexedDB, a script cookie and an HttpOnly cookie through the background worker, and reports each step to the oracle; the worker relays oracle messages and sets the HttpOnly cookie through the extension cookies interface. The manifest declares Manifest~V3 with the storage, cookies and management permissions, loopback host permissions and a content script that runs at \code{document\_idle}.
+
+\needspace{3\baselineskip}
+\begin{lstlisting}[language=JavaScript,caption={Combined calibration content script, trigger routine (content.js, lines 58--123)},label={lst:content},captionpos=t]
+  const trigger = async () => {
+    if (document.documentElement.dataset.vstgEDone === runId) return;
+    document.documentElement.dataset.vstgEDone = runId;
+
+    // A: live page-world heartbeat and a persistent DOM marker.
+    const heartbeatSrc = injectScript('vstg-e-heartbeat-injector', 'heartbeat', 'e');
+    setTimeout(() => {
+      if (document.getElementById('vstg-e-marker')) {
+        oracle('dom_node', 'heartbeat_marker_created', {
+          selector: '#vstg-e-marker', live_interval: true
+        });
+        oracle('injected_script', 'heartbeat_script_loaded', {
+          src: heartbeatSrc, global: '__VESTIGE_E__'
+        });
+      }
+    }, 500);
+
+    // B: page-origin localStorage and IndexedDB.
+    const storageKey = 'vstg_e_' + runId;
+    localStorage.setItem(storageKey, canary);
+    oracle('local_storage', 'local_storage_written', { key: storageKey });
+    try {
+      const dbName = await writeIndexedDb();
+      oracle('indexeddb', 'indexeddb_written', { database: dbName, store: 'records', key: 'probe' });
+    } catch (error) {
+      oracle('indexeddb_failed', 'indexeddb_error', { message: String(error) });
+    }
+
+    // C: script cookie plus HttpOnly cookie through the extension worker.
+    const scriptCookie = 'vstg_e_' + runId + '_doc';
+    document.cookie = scriptCookie + '=' + encodeURIComponent(canary) +
+      '; path=/; max-age=86400; SameSite=Lax';
+    oracle('cookie', 'document_cookie_written', { name: scriptCookie, httpOnly: false });
+    const httpOnlyName = 'vstg_e_' + runId + '_http';
+    try {
+      const result = await chrome.runtime.sendMessage({
+        kind: 'cookie', run_id: runId, canary,
+        url: location.origin + '/', name: httpOnlyName, value: canary
+      });
+      if (result && result.ok) {
+        oracle('cookie', 'http_only_cookie_written', { name: httpOnlyName, httpOnly: true });
+      }
+    } catch (_error) {}
+
+    // D: site-served service worker registration and CacheStorage.
+    injectScript('vstg-e-sw-injector', 'sw', 'e');
+    const deadline = Date.now() + 7000;
+    const poll = setInterval(() => {
+      if (document.documentElement.dataset.vstgSwRegistered === runId) {
+        clearInterval(poll);
+        oracle('service_worker', 'site_sw_registered', {
+          script: '/sw.js?run_id=' + runId, scope: '/'
+        });
+        oracle('cache_storage', 'site_sw_cache_expected', {
+          cache: 'vstg-sw-' + runId
+        });
+      } else if (Date.now() > deadline) {
+        clearInterval(poll);
+      }
+    }, 150);
+  };
+
+  const button = document.getElementById('vstg-trigger');
+  if (button) button.addEventListener('click', trigger);
+  if (document.documentElement.dataset.vstgTriggered === runId) trigger();
+})();
+\end{lstlisting}
+
+\needspace{3\baselineskip}
+\begin{lstlisting}[language=JSON,caption={Manifest of the combined calibration extension (manifest.json, lines 1--17)},label={lst:manifest},captionpos=t]
+{
+  "manifest_version": 3,
+  "name": "Vestige E - combined",
+  "version": "1.0.0",
+  "description": "Controlled test extension: performs DOM, web storage, cookie, service worker and CacheStorage writes.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAzf+GkKQdbXncZ9y4wQjK5Kj0unfF9D4lYEUDqHJN+wmbQGehu9SIXMBgmAWYbdTrF79DV7k2vm6jKVCVVhVG6lGAEEuanyz1VFbmdnAER2mJ0W1BLY0So8HHz3cpI/Z+iRQiRvjuPRJCfEynirgzSHlxXjCCsEJAKKgNxLiSu8MDK9l4yCZwxoEQBcZL43MG/3ri0B7z7epGTz1fDQTpXksJnMw9yxyt+ZHcXN37xiozuxcdoMHKo/mkw+feOKB9m+a3D/gbLHokYDqqwiaYqEXD5CDawuUJ8gr0E15jCrCtJYmLcwwNAT6o5vlVlJ3GuOEuyGYUv5BeGrg+TPmN5QIDAQAB",
+  "permissions": ["storage", "cookies", "management"],
+  "host_permissions": ["http://127.0.0.1/*", "http://localhost/*"],
+  "background": {"service_worker": "background.js"},
+  "content_scripts": [
+    {
+      "matches": ["http://127.0.0.1/*", "http://localhost/*"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}
+\end{lstlisting}
+

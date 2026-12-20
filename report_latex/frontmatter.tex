@@ -1,0 +1,187 @@
+% =====================================================================
+%  FRONT MATTER
+% =====================================================================
+
+% ---------------------------------------------------------------------
+%  COVER PAGE
+% ---------------------------------------------------------------------
+\begin{titlepage}
+\thispagestyle{empty}
+\begin{tikzpicture}[remember picture, overlay]
+  \draw[line width=0.7pt, draw=black]
+    ([xshift=0.36in,yshift=-0.36in]current page.north west)
+    rectangle
+    ([xshift=-0.36in,yshift=0.36in]current page.south east);
+\end{tikzpicture}
+\begin{center}
+\begin{spacing}{1.0}
+\vspace*{0.02in}
+{\fontsize{12}{15}\selectfont\bfseries\color{vtuBlue} VISVESVARAYA TECHNOLOGICAL UNIVERSITY\par}
+\vspace{2pt}
+{\fontsize{12}{15}\selectfont\bfseries\color{vtuBlue} Belagavi, Karnataka, India -590018\par}
+\vspace{10pt}
+\includegraphics[width=1.0in]{vtu-logo-hd.png}\par
+\vspace{14pt}
+{\fontsize{12}{15}\selectfont\bfseries\color{vtuBlue} MINI PROJECT\par}
+\vspace{2pt}
+{\fontsize{12}{15}\selectfont\bfseries\color{vtuBlue} REPORT ON\par}
+\vspace{5pt}
+{\fontsize{12}{16}\selectfont\bfseries\color{titleNavy} ``VESTIGE: A Local Evidence Workbench for\\[1pt] Browser-Extension Behaviour, Residue and Eviction''\par}
+\vspace{11pt}
+{\fontsize{12}{15}\selectfont Submitted in partial fulfillment of requirements for the award of degree\par}
+\vspace{8pt}
+{\fontsize{12}{15}\selectfont\bfseries BACHELORS OF ENGINEERING IN\par}
+\vspace{2pt}
+{\fontsize{12}{15}\selectfont\bfseries CSE (IoT \& Cyber Security including Block Chain Technology)\par}
+\vspace{8pt}
+{\fontsize{12}{15}\selectfont Submitted by:\par}
+\vspace{2pt}
+{\fontsize{12}{16}\selectfont\bfseries
+\begin{tabular}{@{}l@{\hspace{2.2em}}r@{}}
+LISHANTH REDDY C & (1SB24IC018) \\
+NAYEEM AZMAN & (1SB24IC022) \\
+SUJAN M & (1SB24IC035) \\
+\end{tabular}\par}
+\vspace{8pt}
+{\fontsize{12}{15}\selectfont Under the Guidance of\par}
+\vspace{1pt}
+{\fontsize{12}{15}\selectfont\bfseries Dr. VINOLA C\par}
+{\fontsize{12}{15}\selectfont Associate Professor \& Head, Department of CSE (IoT \& Cyber Security including Block Chain Technology)\par}
+\vspace{7pt}
+\includegraphics[width=1.05in]{college-seal-hd.png}\par
+\vspace{8pt}
+{\fontsize{12}{15}\selectfont\bfseries DEPARTMENT OF CSE (IoT \& Cyber Security including Block Chain Technology)\par}
+{\fontsize{12}{15}\selectfont\bfseries SRI SAIRAM COLLEGE OF ENGINEERING\par}
+{\fontsize{12}{15}\selectfont\bfseries ANEKAL, BENGALURU - 562106\par}
+{\fontsize{12}{15}\selectfont\bfseries ACADEMIC YEAR: 2026-27\par}
+\end{spacing}
+\end{center}
+\end{titlepage}
+
+% ---------------------------------------------------------------------
+%  CERTIFICATE  (page i)
+% ---------------------------------------------------------------------
+\pagenumbering{roman}
+\thispagestyle{fancy}
+\begin{center}
+{\fontsize{12}{15}\selectfont\bfseries SRI SAIRAM COLLEGE OF ENGINEERING\par}
+{\fontsize{12}{15}\selectfont\bfseries Anekal, Bengaluru -- 562106\par}
+\vspace{8pt}
+{\fontsize{12}{15}\selectfont\bfseries\color{deptBlue} DEPARTMENT OF CSE (IoT \& Cyber Security including Block Chain Technology)\par}
+\vspace{7pt}
+\includegraphics[width=1.2in]{college-seal-hd.png}\par
+\vspace{7pt}
+{\fontsize{14}{17}\selectfont\bfseries\color{certRed}\underline{CERTIFICATE}\par}
+\end{center}
+\vspace{2pt}
+\begin{adjustwidth}{0.5in}{0.5in}
+This is to certify that the mini project work, entitled ``\textbf{VESTIGE: A Local Evidence Workbench for Browser-Extension Behaviour, Residue and Eviction}'' is a bona-fide work carried out by
+\begin{enumerate}[label=\textbf{\arabic*.}, leftmargin=1.8em, itemsep=1pt, topsep=4pt]
+\item \textbf{Lishanth Reddy C} \hfill \textbf{1SB24IC018}
+\item \textbf{Nayeem Azman} \hfill \textbf{1SB24IC022}
+\item \textbf{Sujan M} \hfill \textbf{1SB24IC035}
+\end{enumerate}
+in partial fulfillment for the award of degree of Bachelor of Engineering in CSE (IoT \& Cyber Security including Block Chain Technology) of the Visvesvaraya Technological University, Belagavi during the academic year 2026-27. It is certified that all the corrections/suggestions indicated for Internal Assessment have been incorporated in the report deposited in the department library. This project report has been approved as it satisfies the academic requirements with respect to the project work prescribed for the Bachelor of Engineering Degree.
+\end{adjustwidth}
+\vspace{14pt}
+\begin{adjustwidth}{0.3in}{0.3in}
+\noindent
+\begin{tabularx}{\linewidth}{@{}>{\centering\arraybackslash}X>{\centering\arraybackslash}X>{\centering\arraybackslash}X@{}}
+\rule{1.5in}{0.5pt} & \rule{1.5in}{0.5pt} & \rule{1.5in}{0.5pt} \\[3pt]
+Signature of the Internal Guide & Signature of the HOD & Signature of the Principal \\[2pt]
+\textbf{Dr. Vinola C} & \textbf{Dr. Vinola C} & \textbf{Dr. B Shadaksharappa} \\
+Associate Professor \& Head, & HOD & Principal \\
+Dept. of CSE (IC) & Dept. of CSE (IC) & \\
+\end{tabularx}
+\end{adjustwidth}
+\vspace{16pt}
+\begin{adjustwidth}{0.5in}{0.5in}
+\noindent\underline{Name of examiners:} \hfill \underline{Signature with date}\\[3pt]
+1.\\[8pt]
+2.
+\end{adjustwidth}
+
+% ---------------------------------------------------------------------
+%  ACKNOWLEDGEMENT  (page ii)
+% ---------------------------------------------------------------------
+\clearpage
+\phantomsection\addcontentsline{toc}{frontmatter}{Acknowledgement}
+\frontheading{ACKNOWLEDGEMENT}
+\begingroup
+\linespread{1.0}\fontsize{12}{16.74}\selectfont
+\setlength{\parskip}{15.05pt}
+\setlength{\parindent}{0pt}
+\leftskip=-2pt \rightskip=-3.3pt
+\vspace{3.7pt}
+The satisfaction and euphoria that accompany a successful completion of any task would be incomplete without the mention of people who made it possible, success is the epitome of hard work and perseverance, but steadfast of all is encouraging guidance. So, with gratitude we acknowledge all those whose guidance and encouragement served as beacon of light and crowned our effort with success.
+
+We take this opportunity to thank Our Chairman and Chief Executive Officer \textbf{Dr. Sai Prakash LeoMuthu}, and \textbf{Dr. Arun Kumar R}, Management Representative of Sri Sairam College of Engineering for providing us with excellent infrastructure that is required for the development of our project.
+
+We are thankful to our Principal, \textbf{Dr. B. Shadaksharappa} and for their encouragement and support throughout the project work.
+
+We are also thankful to our beloved HOD, \textbf{Dr. Vinola C} for her incessant encouragement \& all the help during the project work.
+
+We take this opportunity to thank our Project Coordinators, \textbf{Dr. Martin Joel Rathnam}, Associate Professor, Dept. of CSE(IC) and \textbf{Mr. R Giridhar Reddy}, Assistant Professor, Dept. of CSE(IC) for their inspirational guidance, valuable suggestions and providing us a chance for the completion of the Project.
+
+We consider it a privilege and honor to express our sincere gratitude to our guide \textbf{Dr. Vinola C}, Associate Professor \& Head, Dept. of CSE(IC) for her valuable guidance throughout the tenure of this project work, and whose support and encouragement made this work possible.
+
+It is also a great pleasure to express our deepest gratitude to all the other faculty members of our department for their cooperation and constructive criticism offered, which helped us a lot during our project work.
+
+Finally, we would like to thank all our family members and friends whose encouragement and support was invaluable.
+\par
+\endgroup
+
+% ---------------------------------------------------------------------
+%  DECLARATION  (page iii)
+% ---------------------------------------------------------------------
+\clearpage
+\phantomsection\addcontentsline{toc}{frontmatter}{Declaration}
+\begin{center}
+{\fontsize{12}{15}\selectfont\bfseries SRI SAIRAM COLLEGE OF ENGINEERING\par}
+{\fontsize{12}{15}\selectfont\bfseries Anekal, Bengaluru -- 562106\par}
+\vspace{8pt}
+{\fontsize{12}{15}\selectfont\bfseries\color{deptBlue} DEPARTMENT OF CSE (IoT \& Cyber Security including Block Chain Technology)\par}
+\vspace{8pt}
+\includegraphics[width=1.2in]{college-seal-hd.png}\par
+\vspace{8pt}
+{\fontsize{14}{17}\selectfont\bfseries\color{certRed}\underline{DECLARATION}\par}
+\end{center}
+\vspace{10pt}
+\begin{adjustwidth}{0.25in}{0.25in}
+We, \textbf{Lishanth Reddy C (1SB24IC018)}, \textbf{Nayeem Azman (1SB24IC022)} and \textbf{Sujan M (1SB24IC035)}, hereby declare that the entire work titled ``\textbf{VESTIGE: A Local Evidence Workbench for Browser-Extension Behaviour, Residue and Eviction}'' embodied in this mini project report has been carried out by us during the 5\textsuperscript{th} semester of BE degree at SSCE, Bangalore under the esteemed guidance of \textbf{Dr. VINOLA C}, Associate Professor \& Head, Dept. of CSE (IC), Sri Sairam College of Engineering, Bengaluru affiliated to Visvesvaraya Technological University, Belagavi. The work embodied in this dissertation work is original and it has not been submitted in part or full for any other degree in any University.
+\end{adjustwidth}
+\vspace{18pt}
+\begin{adjustwidth}{0.35in}{0.35in}
+\begin{enumerate}[label=\textbf{\arabic*.}, leftmargin=2.0em, itemsep=30pt, topsep=8pt]
+\item \makebox[0.55\linewidth][l]{\textbf{Lishanth Reddy C (1SB24IC018)}} \hfill \rule{2.1in}{0.5pt}
+\item \makebox[0.55\linewidth][l]{\textbf{Nayeem Azman (1SB24IC022)}} \hfill \rule{2.1in}{0.5pt}
+\item \makebox[0.55\linewidth][l]{\textbf{Sujan M (1SB24IC035)}} \hfill \rule{2.1in}{0.5pt}
+\end{enumerate}
+\end{adjustwidth}
+
+% ---------------------------------------------------------------------
+%  ABSTRACT  (page iv)
+% ---------------------------------------------------------------------
+\clearpage
+\phantomsection\addcontentsline{toc}{frontmatter}{Abstract}
+{\parskip=0pt\noindent\rule{0pt}{0pt}\par}
+\frontheading{ABSTRACT}
+\begingroup
+\linespread{1.0}\fontsize{12}{20.7}\selectfont
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0pt}
+\leftskip=0pt \rightskip=-3.5pt
+\vspace{15.3pt}
+Browser extensions extend browser functionality by interacting with web pages, observing or modifying page content, issuing network requests and storing information in browser-managed locations. When an extension is removed, these actions do not automatically explain whether related data remains in the browser profile, where the data was stored, or which cleanup operation removes it. A simple statement that an extension has been uninstalled is therefore not sufficient for examining its observable effects. A repeatable method is required to observe extension activity, compare browser state before and after removal, and present the resulting evidence with clear limitations. VESTIGE is a local evidence workbench developed to examine browser-extension behaviour and post-uninstall residue in a disposable Chromium profile. It accepts an unpacked extension directory, a CRX package, a ZIP/XPI archive, or a Chrome Web Store identifier or URL. For each case, the application prepares an isolated browser profile, records a baseline, installs the extension through browser automation and visits locally generated trigger pages. During execution, it collects observable activity such as network requests, DOM mutations, storage writes, service-worker events, cookies, page state and screenshots. The extension is then removed, and the same trigger pages are revisited to identify artifacts that remain observable after uninstallation. A staged eviction process is used to distinguish the effects of individual cleanup operations. The sequence separately applies cookie cleanup, web-storage cleanup, service-worker unregistration, CacheStorage cleanup and a final site-data clear. After each operation, the application re-observes the relevant state and records the stage at which an artifact is no longer detected. This provides a traceable survival history instead of reporting only the final state after all cleanup operations have completed. The collected observations are organised in a provenance-oriented evidence ledger. Each artifact entry can include its type, origin, storage container, first and last observed stages, eviction stage, value hash, confidence and survival trail. The application also provides case views, evidence-category views and exportable HTML, JSON and ZIP reports so that the observations can be reviewed outside the live interface. A fresh profile is used for each case, and the documented workflow operates with locally generated trigger pages mapped to loopback rather than intentionally forwarding extension traffic to the public internet. The documented controlled calibration reports 18 completed runs, detection of all 45 expected artifact classes, zero control false positives in three control runs, and a mean pairwise Jaccard reproducibility score of 1.00. These measurements describe the controlled test mechanisms and calibration environment; they should not be interpreted as proof of equivalent detection coverage for every browser extension. Trigger coverage depends on the generated pages and conditions exercised during a scan, and some extension behaviour may require authentication, user interaction or other conditions not reproduced by the test. VESTIGE is therefore intended as an evidence collection and measurement workbench, not as a malware scanner or an automated safety-verdict system.
+\par
+\endgroup
+
+% ---------------------------------------------------------------------
+%  TABLE OF CONTENTS
+% ---------------------------------------------------------------------
+\tocpage
+
+% ---------------------------------------------------------------------
+%  LIST OF FIGURES
+% ---------------------------------------------------------------------
+\lofpage

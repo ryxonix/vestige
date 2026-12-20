@@ -9,3 +9,13 @@ dist/
 data/
 ui/node_modules/
 ui/dist/
+
+# LaTeX build output
+report_latex/main.aux
+report_latex/main.log
+report_latex/main.lof
+report_latex/main.lot
+report_latex/main.out
+report_latex/main.toc
+report_latex/main.pdf
+report_latex/_b.txt

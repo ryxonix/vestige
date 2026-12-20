@@ -1,0 +1,155 @@
+% =====================================================================
+%  CHAPTER 7 -- LIMITATIONS, CONCLUSION AND FUTURE WORK
+% =====================================================================
+\startchapter{LIMITATIONS, CONCLUSION AND FUTURE WORK}
+
+This final chapter steps back from the implementation and the measurements. It states the limitations that qualify what VESTIGE can establish, draws the conclusions of the project, and sets out the enhancements that follow most directly from those limitations. The limitations are treated as part of the result: a measurement instrument is only as useful as the clarity with which it states what it does not measure.
+
+\section{Limitations}
+
+The limitations fall into three groups: those that bound the empirical claims, those that bound what the instrument observes, and those that bound how the software can be operated.
+
+\subsection{Scope of the Empirical Claims}
+
+The measurements of Chapter~6 come from five controlled mechanism representatives and one no-write control, each run three times in a single batch window on one Windows host with one browser build. They establish that VESTIGE recovers the classes these mechanisms produce, attributes them under the canary protocol, and separates their eviction operations with perfect consistency in that setting. They are not a survey of the Chrome Web Store, not an estimate of prevalence, and not a benchmark of malware classification. A real extension that writes different containers, uses different APIs, depends on a login or behaves differently under automation is outside the calibration. The three real-pipeline scans of the combined package show that the pipeline reproduces the controlled eviction ordering without canary cooperation, but they are still scans of a controlled package, not of independently written software.
+
+\subsection{Trigger Coverage and Synthetic Pages}
+
+A scan visits the pages synthesised from an extension's declared match patterns, bounded by the trigger page limit and defaulting to eight pages. An extension may require authentication, a particular route, a user gesture, a long-lived session or a sequence of visits that the plan does not reproduce. Background service-worker logic that never fires on a generated page may therefore remain invisible. The workbench reports this honestly through its coverage block, which records how many planned pages were exercised, whether a service worker started, whether page effects and storage writes were observed and whether uninstall was confirmed. Low coverage is a warning that the scan had little opportunity to observe behaviour; it is never interpreted as global inactivity. Synthetic hosts such as \code{vestige.test} and loopback addresses can also be recognised by an extension that inspects its own origin, and an extension may then alter or suppress its behaviour.
+
+\subsection{Service-Worker Registration Scope}
+
+The service worker in the controlled packages is served by the controlled site; the extension causes its registration and writes to its cache. The experiment does not claim attacker-controlled worker code, and the finding that a site-served registration and its CacheStorage survive extension removal is a statement about the registration and the cache entries observed, not about what a worker would do if it were controlled by an adversary. The real pipeline's registration detection relies on the browser's DevTools service-worker domain and ignores versionless records; an extension that registers a worker without an active version at snapshot time is not counted as leaving a registration at that snapshot.
+
+\subsection{Cumulative Eviction Ladder}
+
+The selective operations \code{S7a} to \code{S7d} are applied cumulatively in a fixed order. An eviction stage is therefore the first operation after which a class is no longer observed, not proof that the operation alone would remove the class in isolation: an earlier operation could mask a later operation's effect. The measured separation between registration unregistration at \code{S7c} and CacheStorage removal at \code{S7d} is directly visible because the cache remains after unregistration, but the general claim is an ordered minimal stage in this ladder. In addition, the final \code{S7} clear uses the protocol's all-storage clear for the origin, which is stronger than some browser user-interface flows for clearing site data. The result that \code{S7} removes everything tested should not be read as a statement that every manual clear action is equivalent.
+
+\subsection{Disk Evidence and Data at Rest}
+
+After the browser closes, the disk stage produces a file-presence manifest of the disposable profile: whether the extension directory, the local and sync extension settings exist, and whether selected text files such as \code{Preferences} contain a reference to the extension identifier. It does not decrypt cookies on Windows, does not parse LevelDB or IndexedDB internals from disk, and does not reconstruct values from binary stores. A preference reference is recorded as a reference and excluded from residual totals. The one-reference outcome in the real scans is therefore a statement about textual presence in the profile, not a complete forensic recovery of on-disk state. Cookies were observed live through the browser session while it ran, which captures HttpOnly cookies that on-disk parsing would have to decrypt.
+
+\subsection{Attribution and the Canary Protocol}
+
+In the controlled batches the canary proves controlled propagation: a value inside the extension's namespace contains the active writer's page-derived canary and the run identifier. It does not prove malicious intent, and the attribution rule does not generalise to arbitrary extensions that neither use the namespace nor copy canary values. An adversary who knew the protocol could forge or strip canary values; robustness against such an adversary is not claimed. The real pipeline therefore does not require canaries at all: it records direct observations with confidence \code{observed}, exposes their limits, and reports the coverage that qualifies them. The dual-writer result shows that attribution succeeds when two cooperating writers leave their canaries in overlapping classes; it does not show that the same purity is achievable for arbitrary uncooperative extensions.
+
+\subsection{Browser and Platform Coverage}
+
+Chromium-family browsers are the supported and verified target. The settings interface detects Chrome, Chromium, Edge, Brave, Opera and Vivaldi from standard installation paths, and the managed Playwright Chromium is the recommended and most reproducible engine; Chrome and the managed Chromium were exercised end to end. The other Chromium-family entries share the same protocol path but were not independently verified in this build. Firefox is detected as an experimental entry but its adapter is not shipped in version 0.2.0, and Safari is unsupported. The application is Windows-first: paths for macOS and Linux exist, but the documented build, the test suite of Chapter~5 and the batches of Chapter~6 were produced on Windows. Every scan opens a visible or headless window on the host machine, and the interface is a local responsive web application, not a mobile scanning engine.
+
+\subsection{Operational Constraints}
+
+Only one scan runs at a time, because the loopback trigger server binds the privileged ports 80 and 443. On a host where another web server occupies either port, or where the user lacks the privilege to bind them, the scan cannot start. A scan also creates a disposable profile that can reach hundreds of megabytes before it is deleted, and the evidence ZIP deliberately excludes that profile. Scan duration grows with the number of planned trigger pages, because every stage visits each page and waits briefly for scripts to settle. These constraints are acceptable for a local review workbench, where a scan is an explicit, attended operation, but they limit batch throughput and concurrent use.
+
+\subsection{Stealth, Consent and Interpretation}
+
+VESTIGE is not a stealth analysis system. An extension can detect the headless mode, the synthetic hostnames, the automation flags or the local listener, and can behave differently from the way it behaves in an everyday browsing session. The safety boundary is deliberately visible and local: every hostname resolves to loopback, the trigger server does not proxy, and the disposable profile is never the user's everyday profile. Scanning an extension is an analysis action that should be performed only on packages one is authorised to examine and on a machine where binding local ports and launching a browser is acceptable. Finally, VESTIGE does not classify malicious intent. Manifest capability labels are factual descriptions of declared tokens, and the ledger records what was observed at which stage; neither is a safety verdict, and the report says so explicitly.
+
+Table~\ref{tab:limits} summarises these limitations with their effect on interpretation and the direction that addresses each.
+
+{\tabfont
+\begin{longtable}{@{}L{0.20\textwidth}L{0.35\textwidth}L{0.35\textwidth}@{}}
+\caption{Summary of limitations, their effect on interpretation and the corresponding direction for improvement}\label{tab:limits}\\
+\toprule
+\textbf{Limitation} & \textbf{Effect on interpretation} & \textbf{Mitigation or future direction} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Limitation} & \textbf{Effect on interpretation} & \textbf{Mitigation or future direction} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+Controlled representatives only & Results validate mechanism recovery, not population prevalence or malware detection. & Larger evaluation on real extensions and multi-version batches (Section 7.3.8). \\
+Bounded trigger plan & Behaviour on unvisited pages or behind logins may be missed; low coverage is reported. & User-guided capture and stateful triggers (Section 7.3.2). \\
+Site-served worker & Claim covers registration and cache persistence, not attacker-controlled worker code. & Reserved; extend testbed only with controlled worker variants. \\
+Cumulative ladder & Eviction stages are ordered minimal stages, not independence proofs. & Optional per-rung isolated sequences in a controlled study. \\
+Presence-only disk manifest & No on-disk value recovery or LevelDB parsing; references are not residue. & Structured disk parsing with explicit confidence (Section 7.3.4). \\
+Canary protocol scope & Attribution proves propagation under the protocol, not intent or general purity. & Keep direct-observation confidence in real scans; extend attribution research separately. \\
+Chromium on Windows & Other Chromium-family entries unverified; Firefox and Safari not shipped. & Cross-browser adapters (Section 7.3.1). \\
+Single scan, privileged ports & No concurrent scans; ports 80 and 443 must be free and bindable. & Configuration and non-privileged trigger options (Section 7.3.3). \\
+Detectable testbed & Extension behaviour may differ under automation or synthetic hosts. & Richer trigger modes; interpret with coverage. \\
+No intent verdict & Capability labels and ledger are descriptions, not risk scores. & Preserve the evidence boundary in every future feature. \\
+\bottomrule
+\end{longtable}
+}
+
+\section{Conclusion}
+
+Browser extensions act with the privileges of the browser on the sites a user visits. When an extension is removed, the browser stops loading its code, but the pages, storage containers and caches it already touched are part of the site's state and remain behind. The VESTIGE project set out to make that remainder observable as evidence rather than inference. It built a local workbench in which an extension package is acquired, identified and scanned in a disposable Chromium profile; its activity is captured across a ten-stage pipeline; and every observed object is recorded in a provenance ledger with origin, container, first-seen and last-seen stages, a survival trail and an eviction stage, accompanied by explicit coverage and confidence. The interface presents the same evidence as a case file, a plain-language reading, an eviction ladder, category tabs and a standalone report that can be archived without the application.
+
+The central contribution is the way the ledger joins four normally separate views of an artefact. Behaviour tells which request, mutation, storage write or worker event produced it. Origin tells which page, host or container owns it. Survival tells through which recovery steps it was still present. Eviction tells which operation in the fixed ladder was the first after which it was absent. The controlled testbed adds two further elements: a canary and oracle based attribution layer that yields confidence tiers under a known protocol, and a live-orphan probe that separates code still executing in an open tab from data at rest. The real pipeline applies the same evidence discipline without any cooperation from the extension under study.
+
+The measurements support a clear, bounded set of findings. In the canonical batch, all 18 runs completed, all 45 expected class instances were detected, precision, recall and F1 were 1.00, every one of the 66 strong residual tracks carried the active writer's canary, 60 were independently oracle-supported, the six probable tracks were kept one tier below confirmed, and the no-write control produced no false positive. The repetition was exact at class level, with a Jaccard score of 1.00. The persistence matrix showed that injected DOM nodes and page-world scripts survive only in the open tab, that page-origin localStorage, IndexedDB, cookies, a site-served service-worker registration and CacheStorage survive reload, tab reopen and a browser restart, and that the selective ladder removes cookies at \code{S7a}, web storage at \code{S7b}, the worker registration at \code{S7c} and CacheStorage only at \code{S7d}. The most pointed result is that unregistering the service worker did not delete its cache. Six of eighteen runs showed code still executing after removal, and three real-pipeline scans reproduced the same eviction ordering without canaries.
+
+The dual-writer batch extended the result from detection to attribution. With two extensions writing overlapping artefact classes in one profile, all 81 strong residual tracks carried exactly one writer's canary and were assigned to that writer, giving purity 1.00, while 36 tracks in shared classes that a class-only rule would have found ambiguous were resolved by canary evidence. The verification programme complements these measurements: the automated suite of 40 tests covers intake, archive safety, identity derivation, classifier rules, API routes, traversal rejection, recovery and the command line; the opt-in integration test confirms the complete pipeline on the combined package; the interface smoke pass confirms the five routes, the drawer, the evidence tabs, the mobile layout and the new-scan flow without console or page errors; and the traceability matrix links each functional and non-functional requirement to its evidence.
+
+Equally important is what the project deliberately does not claim. VESTIGE is not a malware classifier, not a risk score and not a population study. Its controlled measurements describe mechanism representatives, its disk stage is a presence manifest, its eviction ladder is an ordered minimal sequence rather than an independence proof, and its canary proves propagation rather than intent. Those limits are stated in the interface, in the exported report and in this document, because an evidence tool that hides its coverage would be worse than no tool at all. Within those limits the work delivers what it promised: a local, reproducible, open workbench that turns post-uninstall residue into attributable, survivable and explainable evidence, and shows why removing an extension and cleaning up after it are not the same operation.
+
+\section{Future Enhancements}
+
+The limitations of the previous section point to a roadmap. Some items are engineering extensions to the existing architecture; others would deepen the measurement claim. Each is stated with the limitation it addresses.
+
+\subsection{Cross-Browser Adapters}
+
+The browser layer is deliberately small: launch, install, uninstall, navigate, probe, clear storage and list service workers. A Firefox adapter built on WebDriver BiDi would implement the same operations for Firefox, allowing the persistence matrix to be measured in a second engine and compared with Chromium. Because Mozilla has documented cases of extension-injected service workers persisting after removal in Firefox, such a comparison would be directly meaningful. A Safari adapter through its WebDriver interface would face stricter extension-loading restrictions and is a longer-term goal. The interface already lists Firefox as experimental and Safari as unsupported, so the boundary is visible to users until those adapters exist.
+
+\subsection{User-Guided Capture and Stateful Triggers}
+
+The trigger plan of Section~4.3 exercises only pages synthesised from declared match patterns. Many extensions activate only after a login, on a specific route, after a sequence of actions or after a long-lived session. A user-guided mode would let the operator navigate the scanned extension in the disposable profile, perform a sign-in or a short script of clicks and navigations, and mark the moments at which snapshots should be taken. The scan would then run the same baseline, active, removal, residue and eviction stages around those user-defined checkpoints. This keeps the evidence discipline of the pipeline while widening the set of behaviours that can be reached, and it would be recorded as a coverage property of the case so that guided and automatic scans remain distinguishable.
+
+\subsection{HTTPS-Only Trigger Mode with SNI Routing}
+
+The loopback trigger server currently listens on port 80 for HTTP and port 443 for HTTPS, and the extension's declared scheme is preserved when a pattern is converted. A future mode could serve every trigger page over HTTPS on port 443 and use the TLS server name indication to route each requested hostname to the right synthetic page. This would remove the plain HTTP listener, reduce the ports the scan needs, and present a more uniform origin scheme to extensions, while the same host-resolver rule continues to keep every connection on loopback.
+
+\subsection{Structured On-Disk Parsing}
+
+The disk stage is a file-presence manifest. A structured parser could read Chromium's cookie database, its web-storage LevelDB stores and its IndexedDB directories, and attribute recovered records to the extension's identifier or to the origin it touched. On Windows, cookie decryption would require the platform key; on all platforms, parsing must be paired with explicit confidence because records can be stale, compressed or partially written. Such a parser would turn the disk tab from a presence inventory into a second, independent view of data at rest that can be compared with the live observations of the ledger.
+
+\subsection{Signed Scan Bundles and a Verifier}
+
+Cases are self-contained directories with JSON, JSONL, screenshots and a standalone report. A future version could export a signed scan bundle that includes a manifest of file digests and a signature over the manifest, together with a small verifier that checks the bundle offline. Combined with the tree hash that already identifies the exact extension bytes scanned, a verifier would let a reviewer confirm that a case was not altered after the scan and that it corresponds to a particular extension package. The open case layout and the existing JSON export are the natural starting points.
+
+\subsection{Extension Update, Disable and Re-enable Paths}
+
+This release measures removal. Extensions are also disabled, re-enabled and updated in place, and an update can change behaviour without changing the extension's identity. Adding stages that disable and re-enable an extension in the same profile, or that install an update between two active phases, would let the ledger compare behaviour and residue across versions and across lifecycle events other than uninstall. The same artifact identity and survival trail could be reused unchanged, with stages labelled by lifecycle event rather than by eviction operation.
+
+\subsection{Schema Versioning and Migrations}
+
+Case records are plain JSON, which makes them durable but also means that a future change to the record structure must not silently break the reading of old cases. A schema version field on the scan record and on the ledger, together with forward migrations and tests that load stored fixtures from earlier versions, would guarantee that archived cases remain inspectable. The version field would also let exported bundles declare which format they use.
+
+\subsection{Scaling the Measurement}
+
+The controlled calibration is a mechanism validation. The next measurement step is a larger study: more real extensions across categories, more repeats on several browser versions and host machines, and more than two simultaneous writers with overlapping classes. A larger batch would show how often the eviction profile is masked by extension behaviour, how the attribution rules behave when more canaries share a page, and how reproducible the class-level results are across browser releases. The testbed already emits machine-readable batches, so scaling is primarily a matter of corpus selection and batch management rather than of new architecture.
+
+\subsection{Workflow Integration and Comparative Review}
+
+A final group of enhancements concerns use. A command for comparing two cases of the same extension would highlight artefacts and stages that changed between versions. Optional continuous-integration commands could run a scan on every release of an internal extension and fail a pipeline when new residue classes or new eviction stages appear. Read-only policy hooks could route cases that contain persistent residue to a reviewer. All of these build on the local API and the case format without changing the evidence boundary: the workbench would still describe what was observed, at which stage and under which coverage, and would still refuse to reduce that description to a single safety verdict.
+
+{\tabfont
+\begin{longtable}{@{}L{0.22\textwidth}L{0.33\textwidth}L{0.35\textwidth}@{}}
+\caption{Future enhancements, the limitation each addresses and the expected benefit}\label{tab:future}\\
+\toprule
+\textbf{Enhancement} & \textbf{Limitation addressed} & \textbf{Expected benefit} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Enhancement} & \textbf{Limitation addressed} & \textbf{Expected benefit} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+Firefox WebDriver BiDi adapter & Chromium-only verification & Cross-engine comparison of persistence and eviction. \\
+User-guided capture & Bounded trigger plan & Reaches behaviour behind logins and multi-step navigation. \\
+HTTPS-only trigger mode & Plain HTTP listener and port footprint & Uniform HTTPS origins with fewer privileged listeners. \\
+Structured disk parsing & Presence-only disk manifest & Independent on-disk view of cookies and web storage with confidence. \\
+Signed bundles and verifier & Case integrity relies on storage & Offline proof that a case matches the scanned package and was not altered. \\
+Disable, re-enable and update stages & Removal-only lifecycle & Compare residue across lifecycle events and extension versions. \\
+Schema versioning and migrations & Plain JSON records may evolve & Archived cases stay readable across releases. \\
+Larger multi-version study & Five representatives, one batch & Prevalence-aware, cross-version evidence; wider attribution testing. \\
+Case comparison and CI commands & Manual single-case review & Regression detection across releases and workflow integration. \\
+\bottomrule
+\end{longtable}
+}
+
+The project closes with a working instrument and a precise account of its reach. The evidence ledger, the controlled calibration and the real pipeline together show that post-uninstall residue can be observed, attributed where the protocol allows, and assigned to the narrow cleanup operation that removes it. Extending the same discipline to more browsers, more triggers, richer disk evidence and larger corpora is the natural continuation of that work.

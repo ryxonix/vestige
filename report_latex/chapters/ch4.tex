@@ -1,0 +1,444 @@
+% =====================================================================
+%  CHAPTER 4 -- SYSTEM IMPLEMENTATION
+% =====================================================================
+\startchapter{SYSTEM IMPLEMENTATION}
+
+This chapter describes how the design of Chapter~3 is realised in the VESTIGE 0.2.0 code base. It follows the path of a scan through the software: extension intake and identity, trigger planning and the loopback server, the browser session driven through the Chrome DevTools Protocol, the ten-stage pipeline and its collectors, the evidence ledger and report generator, the local HTTP API with its desktop shell, and the React interface. The chapter then walks through the principal screens of the interface, discusses concurrency, persistence and integrity, and ends with the installation and execution procedure.
+
+\section{Implementation Overview}
+
+The code base separates four concerns that change for different reasons. Acquisition turns an arbitrary extension package into a normalised case directory and a manifest dossier. The browser layer owns every interaction with Chromium and exposes small, typed operations such as \code{install}, \code{uninstall}, \code{go} and \code{clear\_origin}. The scan layer sequences those operations, collects observations and folds them into an evidence ledger. The interface layer presents the resulting case and never talks to the browser directly. Table~\ref{tab:modules} summarises the modules and the entry points through which the algorithms of Chapter~3 are realised.
+
+\begin{table}[!htbp]
+\centering
+\caption{Implementation modules, principal entry points and realised design elements}
+\label{tab:modules}
+\tabfont
+\begin{tabular}{@{}L{0.205\textwidth}L{0.375\textwidth}L{0.32\textwidth}@{}}
+\toprule
+\textbf{Module (file)} & \textbf{Principal entry points} & \textbf{Realised in} \\
+\midrule
+Intake (\code{real/acquire.py}) & \code{acquire()}, \code{inspect\_only()}, \code{parse\_crx()}, \code{\_safe\_extract()}, \code{\_tree\_hash()}, \code{capabilities()} & Algorithm~3.1, Sections 4.2 and 4.3 \\
+Trigger server (\code{real/triggers.py}) & \code{match\_pattern\_to\_url()}, \code{plan\_triggers()}, \code{TriggerServer.start()}, \code{snapshot()} & Algorithm~3.2, Section 4.3 \\
+Browser session (\code{real/browser.py}) & \code{detect\_browsers()}, \code{ChromiumSession.launch()}, \code{install()}, \code{uninstall()}, \code{clear\_origin()}, \code{service\_workers()} & Stages 02--08 primitives, Section 4.4 \\
+Scan manager (\code{real/scanner.py}) & \code{ScanManager.submit()}, \code{ScanStore}, \code{ScanContext}, \code{run\_scan()} & Section 4.5 \\
+Ledger and retention (\code{real/scanner.py}) & \code{\_state\_artifacts()}, \code{\_cookie\_artifacts()}, \code{\_merge\_artifacts()}, \code{\_profile\_artifacts()}, \code{\_finalise\_retention()} & Algorithms 3.3--3.5, Section 4.6 \\
+Report (\code{real/report.py}) & \code{render\_scan\_report()}, \code{\_artifact\_rows()}, \code{\_eviction\_rows()} & Section 4.6 \\
+Local API (\code{app/server.py}) & \code{create\_app()}, scan, event, inspection, report and export handlers & Section 4.7 \\
+Interface (\code{ui/}) & React 19, Vite and TypeScript routes and components & Sections 4.8 and 4.9 \\
+Controlled testbed (\code{runner.py}, \code{collectors.py}, \code{diff.py}, \code{evaluate.py}, \code{site.py}) & S0--S7 batch runner, snapshots, track classifier, oracle and metrics & Chapter 6 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Two conventions keep the modules independent. First, everything under \code{vestige/real/} is plain Python with no dependency on the HTTP framework; the FastAPI application calls that code, not the other way round. Second, the controlled calibration testbed is separate from the real scanner. The testbed may read the oracle and the canary protocol described in Section~3.9; the real scanner never does, and \code{real/scanner.py} does not import the testbed. A scan performed by a user therefore cannot accidentally depend on cooperation from the extension under test.
+
+\section{Extension Intake and Identity}
+
+\subsection{Source Forms}
+
+Intake is implemented in \code{vestige/real/acquire.py}. The public entry points are \code{acquire(source, destination)}, which copies or downloads an extension into the case directory and returns an \code{ExtensionBundle}, and \code{inspect\_only(source, destination)}, which performs the same acquisition in a temporary directory to answer the \emph{Read manifest} request of the New Scan route without creating a case. The four accepted source forms are listed in Table~\ref{tab:intake}.
+
+\begin{table}[!htbp]
+\centering
+\caption{Accepted extension sources and their handling during intake}
+\label{tab:intake}
+\tabfont
+\begin{tabular}{@{}L{0.14\textwidth}L{0.25\textwidth}L{0.51\textwidth}@{}}
+\toprule
+\textbf{Source} & \textbf{Accepted form} & \textbf{Handling} \\
+\midrule
+Unpacked folder & Local directory holding \code{manifest.json} at its root or below a wrapper folder & The manifest root is located, the tree is copied into \code{source/}, and the identifier is derived from the manifest key when one is present. \\
+CRX package & \code{.crx} file in CRX2 or CRX3 format & The header is parsed, a supported CRX3 proof is selected, the identifier is derived from the signed public key or embedded CRX identifier, and the ZIP payload is extracted. \\
+ZIP or XPI archive & \code{.zip} or \code{.xpi} archive & Members are extracted one by one with path validation, then the manifest root is located. \\
+Chrome Web Store & 32-character extension ID or a store URL & The identifier is extracted, the CRX is downloaded from \code{clients2.google.com/service/update2/crx}, and the package is handled as a CRX file. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{CRX Parsing and Identity Derivation}
+
+A Chromium extension identifier is a 32-character string over the letters a to p, derived from a public key. The function \code{parse\_crx} reads the CRX header as a sequence of protobuf fields using \code{\_read\_varint} and \code{\_protobuf\_fields}, selects the supported CRX3 proof in \code{\_crx3\_header} and recovers either the DER-encoded public key of the signed header or a raw CRX identifier. \code{\_id\_from\_public\_key} decodes the base64 key, hashes it with SHA-256 and maps each nibble of the first 16 bytes onto the letters a to p; \code{\_id\_from\_raw\_crx\_id} applies the same mapping to an embedded identifier. For an unpacked extension the identifier is derived from the \code{key} field of the manifest when one is present.
+
+The derived identifier is stored in the case and compared with the identifier that Chromium reports at install time, so a mismatch stops the scan instead of attributing evidence to the wrong extension. A file that cannot be parsed raises \code{AcquireError}, which the API turns into a validation error for the interface. The store download uses the official update endpoint with a fixed product version and accepts both CRX2 and CRX3 responses; the download is treated exactly like a local CRX file afterwards, and no other network access is involved in intake.
+
+\subsection{Safe Extraction and Tree Hashing}
+
+Archives are never unpacked with a bare extract-all call. \code{\_safe\_extract} iterates over the members, resolves each destination path and rejects any entry whose resolved location falls outside the destination directory or that is absolute or contains a drive or parent component. A rejected entry aborts intake. After extraction, \code{\_find\_manifest\_root} locates \code{manifest.json}, ignoring a single wrapper directory that some packages include around the extension files. \code{\_copy\_tree} then produces the normalised copy in the case directory.
+
+\code{\_tree\_hash} computes SHA-256 over the sorted relative paths and contents of the normalised tree and gives the case a single value that identifies exactly which bytes were scanned. \code{\_pick\_icon} chooses the largest declared icon for the manifest dossier and the interface. The result is a case directory whose \code{source/} subdirectory is the normalised extension package, with its manifest, scripts, pages and icons stored under the case alongside the evidence they later produce.
+
+\subsection{Manifest Localisation and Capability Labels}
+
+Manifest strings of the form \code{\_\_MSG\_key\_\_} are placeholders that Chromium resolves from the extension's locale files at runtime. \code{\_localise\_manifest} walks the parsed manifest and uses the helper \code{resolve} to substitute every placeholder from \code{\_locales/<default\_locale>/messages.json}, falling back to the default locale's own \code{messages.json} when the current locale is missing. Unresolved placeholders are kept verbatim and a warning is appended to \code{bundle.warnings}, so the interface can show the limitation next to the dossier instead of silently inventing a title. Manifest V2 packages are accepted but flagged with a warning because the tested target is Manifest V3.
+
+The \code{ExtensionBundle} produced by intake exposes typed accessors for the facts the rest of the system needs: name, version, description, manifest version, declared permissions, optional permissions, host permissions, content-script matches, background service worker, popup and options page. \code{to\_public\_dict()} serialises these facts, the derived identifier, the tree hash, the warnings and the capability labels for the inspection endpoint.
+
+\code{capabilities(bundle)} converts declared tokens into factual labels such as ``Reads and writes cookies'' or ``Manages other extensions''. It tests a fixed table of fifteen tokens against the union of permissions, host permissions and match patterns. Table~\ref{tab:capabilities} lists the table. A label describes what the manifest declares, not what the extension did during the scan; the evidence reading of Section~4.9 reports observed behaviour separately, and no label is ever treated as a risk score.
+
+{\tabfont
+\setlength{\tabcolsep}{5pt}
+\begin{longtable}{@{}L{0.24\textwidth}L{0.70\textwidth}@{}}
+\caption{Declared tokens and the factual capability labels shown for them}\label{tab:capabilities}\\
+\toprule
+\textbf{Declared token} & \textbf{Capability label displayed in the dossier} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Declared token} & \textbf{Capability label displayed in the dossier} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\code{<all\_urls>} & Reads and modifies every site \\
+\code{cookies} & Reads and writes cookies \\
+\code{scripting} & Injects scripts programmatically \\
+\code{tabs} & Reads tab URLs and titles \\
+\code{history} & Reads browsing history \\
+\code{downloads} & Controls downloads \\
+\code{management} & Manages other extensions \\
+\code{debugger} & Attaches the debugger \\
+\code{nativeMessaging} & Talks to native applications \\
+\code{proxy} & Controls proxy settings \\
+\code{privacy} & Changes privacy settings \\
+\code{webRequest} & Observes network requests \\
+\code{declarativeNetRequest} & Blocks or rewrites requests \\
+\code{clipboardRead} & Reads the clipboard \\
+\end{longtable}
+}
+
+\section{Trigger Planning and the Loopback Server}
+
+\subsection{Match Patterns to Concrete URLs}
+
+Trigger planning is implemented in \code{vestige/real/triggers.py}. \code{match\_pattern\_to\_url} converts one declared match pattern into a concrete URL that the loopback server can answer. The pattern \code{<all\_urls>} maps to \code{https://vestige.test/}. A pattern with an explicit scheme keeps it, and the wildcard scheme maps to HTTPS. A wildcard host maps to the reserved synthetic host \code{vestige.test}, and a prefix wildcard such as \code{*.example.com} maps to a host under the pattern's own domain with the prefix \code{probe.}, for example \code{probe.example.com}. A wildcard in the path is replaced by the literal segment \code{probe}. Patterns that cannot be converted, for instance with the \code{file://} or \code{ftp://} scheme, are ignored.
+
+\code{plan\_triggers(bundle, limit=8)} starts the plan with the generic origin \code{https://vestige.test/}, appends the converted form of every declared match pattern in manifest order, de-duplicates the URLs and stops when the limit is reached. If no declared pattern can be converted, the generic origin remains so that the extension's worker still has a chance to start; the plan is recorded as it stands rather than treated as an error. The limit is the \emph{Trigger page limit} option of the New Scan route (Figure~\ref{fig:newscan-options}), defaulting to eight, so that an extension with hundreds of match patterns still produces a bounded and explainable plan.
+
+Each planned page records the URL, host, scheme, the manifest pattern it came from and its path. The scan shows the plan under \emph{Planned pages} while it runs and keeps it in the case afterwards, which makes trigger coverage a property of the evidence rather than an assumption. Figure~\ref{fig:overview} shows the overview screen where a scan begins, and Figures~\ref{fig:live-scan} and~\ref{fig:live-capture} show the planned pages during a live run.
+
+\subsection{The Loopback Trigger Server}
+
+\code{TriggerServer} runs two \code{ThreadingHTTPServer} instances bound to the loopback address \code{127.0.0.1}: plain HTTP on port 80 and HTTPS on port 443. The HTTPS listener uses a self-signed certificate generated at start by \code{\_make\_certificate} with the \code{cryptography} package. The certificate is written to a temporary directory owned by the server and removed when the server stops. Chromium is launched with \code{--ignore-certificate-errors} and \code{--allow-insecure-localhost}, so the certificate only has to be self-consistent rather than trusted by the operating system store.
+
+The handler serves every path locally. A GET request for a page returns the synthetic document for that host and path; the instrumentation script is served in its heartbeat and worker modes; a probe resource answers the page's liveness queries; a logging endpoint accepts page-visit and script events; and a POST to the mutation endpoint appends page-world observations reported by the instrumentation. An unknown path still returns the synthetic page, so an extension that probes an arbitrary route of a declared host receives a local answer instead of a network error that would reveal the testbed.
+
+Every request is recorded with its time, method, host, path, scheme, accept header, resource type, user agent and body length, and is appended to the case's request log file. The server never acts as a proxy: it answers and logs each request itself, and it holds no outbound connection. The safety boundary of Section~3.9 is therefore a property of the code and not only of the launch flags. The interface restates it above the start button: every hostname in the trigger plan maps to \code{127.0.0.1}, and the local HTTP and HTTPS listeners do not forward traffic.
+
+\subsection{Synthetic Pages and Instrumentation}
+
+A trigger page is a small document that displays the host, a visible trigger control and a short description of the local source. It loads the page-world instrumentation and requests the probe resource with the scan's run identifier and canary parameters in the query string. In a real scan these parameters are simply the scan's own identifiers; the scanner never assumes that the extension under test will read or propagate them. In the controlled calibration, the same page construction is used by the testbed with independent per-writer canaries, and the calibration extensions copy their own canary into namespaced containers, as described in Section~3.9.
+
+The instrumentation performs three tasks. It records a page-world heartbeat counter that is read when someone needs to know whether code left behind by an extension is still executing in an open tab. It reports DOM mutations, page visits and page-origin storage writes to the trigger server, which stores them with the scan so that they appear in the Page changes, Storage writes and Network evidence tabs. And it lets the page register the controlled site-served service worker when a worker parameter is present. Because the reports pass through the loopback server, they are tied to the run identifier and can be de-duplicated by selector and tag when the same mutation is observed more than once.
+
+\section{Browser Session and CDP Control}
+
+\subsection{Browser Detection}
+
+\code{detect\_browsers()} in \code{vestige/real/browser.py} inspects the standard installation locations for Chromium-family browsers and for the managed Playwright Chromium, and returns a \code{BrowserInfo} record for each executable: identifier, name, version, path and channel. The version is read by running the executable with \code{--version}. The managed Chromium installed by \code{vestige setup --install-chromium} is listed as the recommended engine because its version is pinned by the package and is therefore reproducible. The settings route presents the detected engines with a usability badge, and the New Scan route offers each usable engine as a radio choice. Firefox is detected by the settings copy but marked experimental and is not offered as a scan target; Safari is out of scope on Windows.
+
+\subsection{Launch Configuration}
+
+\code{ChromiumSession.launch()} starts a persistent context through Playwright with a fresh user-data directory inside the case, a fixed list of hardening arguments and the three safety arguments. Playwright's default \code{--disable-extensions} switch is removed explicitly so that the runtime extension commands work. Table~\ref{tab:launchargs} groups the arguments and states what each group is for; the complete list is held in the \code{BASE\_ARGS} constant of \code{browser.py}.
+
+\begin{table}[!htbp]
+\centering
+\caption{Chromium launch arguments used for every scan}
+\label{tab:launchargs}
+\tabfont
+\begin{tabular}{@{}L{0.43\textwidth}L{0.47\textwidth}@{}}
+\toprule
+\textbf{Argument} & \textbf{Purpose} \\
+\midrule
+\code{--host-resolver-rules=MAP * 127.0.0.1} & Every hostname resolves to loopback, so no request from the extension reaches a real site. \\
+\code{--ignore-certificate-errors}, \code{--allow-insecure-localhost} & Accept the trigger server's self-signed certificate for loopback hosts. \\
+\code{--enable-unsafe-extension-debugging} & Enable the CDP extension commands used to load and remove the unpacked extension. \\
+\code{--no-first-run}, \code{--no-default-browser-check} & Suppress first-run pages and default-browser prompts in the disposable profile. \\
+\code{--disable-background-networking}, \code{--disable-component-update}, \code{--disable-sync} & Remove browser-initiated traffic that is unrelated to the scan. \\
+\code{--disable-default-apps}, \code{--disable-features=...}, \code{--metrics-recording-only} & Suppress default apps, translation and other non-essential background features. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The profile directory is created under the case directory and is never the user's everyday browser profile. The \emph{Headless capture} option of the New Scan route controls whether the window is visible; the headless mode is the default and was used for the verified runs in Chapter~6. When the option is switched off, the same pipeline runs with a visible window so that an operator can watch the generated pages.
+
+\subsection{Installation, Targets and Uninstallation}
+
+\code{install(extension\_dir)} issues the CDP command \code{Extensions.loadUnpacked} with the path of the normalised extension directory, waits for the returned identifier, compares it with the manifest-derived identity and records the extension target. \code{targets()} and \code{extension\_targets(ext\_id)} list the browser targets so that the scan can wait for the extension's service worker or another extension page before it starts triggering. \code{uninstall(ext\_id)} issues \code{Extensions.uninstall} and then polls the target list until no target belonging to that extension remains. If the extension cannot be loaded, or the removal cannot be verified, the stage fails loudly instead of continuing with an unverified state. The uninstall confirmation is what lets a later snapshot be described as post-uninstall state rather than as a snapshot taken near a removal request.
+
+\subsection{Storage Clearing and Page Probes}
+
+\code{clear\_origin(origin, storage\_types)} issues \code{Storage.clearDataForOrigin} with one of five storage-type strings: \code{cookies}, \code{local\_storage,indexeddb}, \code{service\_workers}, \code{cache\_storage} or \code{all}. These are exactly the operations of the selective eviction ladder, applied per scheme and host of every planned page. \code{service\_workers(origin)} reads registrations from the browser-side CDP \code{ServiceWorker} domain rather than from page script, because a page-level call to \code{navigator.serviceWorker.getRegistrations()} can return an empty list while an installing registration already exists. Versionless registration records that can appear when an installation is interrupted are ignored, and a short wait loop lets a registration reach activation before the snapshot is taken.
+
+\code{page\_state()} evaluates the page probe \code{PAGE\_STATE\_JS} in every open page. The probe returns the URL, title and origin, the entries of page-world \code{localStorage} and \code{sessionStorage}, IndexedDB database and store names, CacheStorage cache names, the service-worker registrations visible to the page, counters for DOM nodes, scripts, frames, buttons and forms, the names of injected globals and any page errors. \code{cookies()} reads the origin's live cookies, including HttpOnly cookies, through the browser session. \code{screenshot(path)} stores a PNG capture of the current page. The helper also subscribes to Playwright's request event in \code{\_request\_event} so that loopback requests can be matched to the page that issued them and to the capture stage at which they occurred.
+
+\section{Scan Orchestration and Collectors}
+
+\subsection{Submission and the Single-Worker Executor}
+
+\code{ScanManager} in \code{vestige/real/scanner.py} accepts submissions from the API, allocates a scan identifier of the form \code{scan-YYYYMMDD-HHMMSS-xxxxxx}, persists an initial \code{scan.json} and runs the pipeline on a single background worker. One scan runs at a time because the trigger server binds ports 80 and 443 on loopback. A submission received while another scan is running is still persisted, and the executor serialises the work so that two scans never share the listeners. Cancellation is cooperative: \code{cancel(scan\_id)} sets an event that the pipeline checks between stages and inside long loops through \code{ScanContext.check()}. A cancelled scan ends with status \code{cancelled}, keeps the evidence gathered so far and marks the running stage as cancelled. If the application exits while a scan is running, \code{ScanStore.recover\_interrupted()} marks the unfinished record as \code{interrupted} at the next launch instead of presenting it as complete.
+
+\subsection{The Ten Pipeline Stages}
+
+\code{run\_scan} executes the ten stages listed in Table~\ref{tab:realstages}. Each stage is announced through \code{ScanContext.set\_stage}, finished with \code{ScanContext.finish\_stage}, and mirrored as an event in the append-only event log, so the interface can show the same progression that is written to disk. The table names the work performed in the stage and the principal records it leaves in the case.
+
+\begin{table}[!htbp]
+\centering
+\caption{The ten stages of the real-pipeline scanner and the records they leave in a case}
+\label{tab:realstages}
+\tabfont
+\begin{tabular}{@{}L{0.155\textwidth}L{0.47\textwidth}L{0.265\textwidth}@{}}
+\toprule
+\textbf{Stage} & \textbf{Operations} & \textbf{Principal records} \\
+\midrule
+01 Prepare & Acquire the extension into \code{source/}, derive identity and manifest facts, plan trigger pages. & Manifest dossier, tree hash, planned pages. \\
+02 Launch & Start the loopback trigger server and launch the persistent Chromium context with a fresh profile. & Browser name and version, profile path, listener state. \\
+03 Baseline & Visit every planned page before installation and snapshot page state, storage, cookies and service workers. & Baseline objects, kept as reference and excluded from residue. \\
+04 Install & \code{Extensions.loadUnpacked}, verify the identifier, wait for the extension target or worker. & Installed identifier, worker start events. \\
+05 Trigger & Visit the planned pages with run identifier and canary parameters, click the trigger control, wait, and capture requests, mutations, storage writes, cookies, service worker state and screenshots. & Requests, mutations, storage events, observed artifacts, screens. \\
+06 Uninstall & \code{Extensions.uninstall}, verify that the extension target disappeared, snapshot the open pages. & Uninstall status, first post-removal snapshot. \\
+07 Residue & Reload and revisit the same pages without the extension and read page state, cookies and workers. & Residual artifacts with first-seen and last-seen stages. \\
+08 Evict & Apply \code{S7a} to \code{S7d} and \code{S7} per scheme and host, re-reading the pages after each operation. & Eviction stage per artifact, status \code{evicted} or \code{persistent}. \\
+09 Disk & Close the browser, read the file-presence manifest of the disposable profile, apply the retention policy. & Disk references, profile manifest, retention record. \\
+10 Report & Freeze the ledger and render the standalone HTML report. & \code{report.html}, final ledger, export data. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Collectors and Capture Behaviour}
+
+\code{\_collect\_pages} is the shared collector for the baseline, trigger, residue and eviction reads. For each planned page it navigates to the URL, clicks the page's trigger control when one is present and waits briefly for the page to settle. When the trigger phase awaits a worker and a page carries a marked service-worker injector that has not reached activation, the collector revisits that page once and clicks again before recording a warning with the service-worker diagnostics; this single retry closes the registration race that integration runs exposed, in which an interrupted page load left an installing registration without an active worker. In the trigger and residue phases the collector takes a screenshot of every page, then reads \code{page\_state()} and stores the page's URL, visit result, navigation timings and state.
+
+The trigger stage also records what the page reported to the loopback server. Requests are de-duplicated and tagged with the capture stage and page; page-world mutations are stored once per selector and tag; storage writes reported by the instrumentation are merged with the storage state read through CDP. Cookies are read while the extension is still active, because a cookie that the extension set may be gone by the time a post-uninstall snapshot is taken; reading it in both phases is what lets the ledger record both its creation and its survival. Service-worker registrations, CacheStorage names, IndexedDB stores, page-world storage entries and injected globals are converted into artifact records by \code{\_state\_artifacts}, and cookies by \code{\_cookie\_artifacts}. Table~\ref{tab:evidencekinds} lists the evidence kinds, their sources and where the case stores them.
+
+\begin{table}[!htbp]
+\centering
+\caption{Evidence kinds collected during a scan and their storage in the case}
+\label{tab:evidencekinds}
+\tabfont
+\begin{tabular}{@{}L{0.17\textwidth}L{0.38\textwidth}L{0.35\textwidth}@{}}
+\toprule
+\textbf{Evidence} & \textbf{Source} & \textbf{Stored as} \\
+\midrule
+Requests & Loopback server log and browser request events & \code{evidence/requests.jsonl} during the run, \code{evidence/requests.json} at the end \\
+Page changes & Page-world mutation reports sent to the loopback server & \code{evidence/mutations.json} \\
+Storage writes & Page instrumentation, verified against stored artifact snapshots & \code{evidence/storage-events.json} \\
+Artifact ledger & Collector merge across baseline, active, residue and eviction reads & \code{scan.json} and \code{evidence/artifacts.json} \\
+Screenshots & Page captures before install and while the extension is active & \code{evidence/screens/*.png} \\
+Cookies & Live browser cookies including HttpOnly cookies & Ledger entries of type \code{cookie} \\
+Service workers & CDP \code{ServiceWorker} domain and page state & Ledger entries and coverage counters \\
+Disk manifest & File-presence scan of the disposable profile & \code{evidence/summary.json} and ledger entries of type \code{profile\_file} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Eviction, Residue and Status Assignment}
+
+The eviction stage iterates over the fixed ladder of Table~\ref{tab:ladder}. For each stage it calls \code{clear\_origin} once per planned page's scheme and host with the stage's storage type, then calls \code{\_collect\_residual\_state} to re-read the pages at that stage. A failure to clear a particular host is recorded as a warning rather than aborting the remaining hosts. After each read, every artifact that was still marked residual but whose last-seen stage is older than the current stage is marked \code{evicted} with \code{evicted\_at} set to that stage. After the final \code{S7} clear and read, any artifact that is still present is marked \code{persistent}. The eviction stage finishes with the summary counts shown in the case file: how many artifacts were removed at each rung and how many survived the final clear.
+
+Residue is computed with the baseline in view. \code{\_merge\_artifacts} receives the set of artifact identifiers seen at baseline; an object first observed before installation is kept in the ledger as a \code{reference} and excluded from the residual total, so site-native state such as \code{site\_boot} in \code{localStorage} is never counted as extension residue. An artifact identifier is composed from type, origin, container and key, so the same object seen at successive stages is updated in place: its first-seen stage is kept, its last-seen stage advances and its survival trail gains one present or absent observation.
+
+\section{Evidence Ledger, Retention and Reporting}
+
+\subsection{Artifact Records and Bounded Previews}
+
+\code{\_artifact} constructs one ledger record. The identifier is \code{type|origin|container|key}; the value is reduced to a preview of at most 320 characters by \code{\_preview}, which redacts and normalises long values, and the digest \code{value\_hash} is \code{sha256:} followed by the SHA-256 of that preview. The record also carries metadata specific to its type, such as the HttpOnly and path attributes of a cookie, the cache name of a CacheStorage entry or the URL of a page-world object. Keeping a bounded preview and a hash instead of the full value keeps the case readable and avoids turning the ledger into a second copy of every stored payload, while still allowing two observations of the same object to be compared.
+
+\subsection{Profile Manifest and Retention}
+
+After the browser has closed, \code{\_profile\_artifacts(profile, extension\_id)} walks the disposable profile and builds a file-presence manifest. It matches files whose relative path contains the extension identifier or the form \code{chrome-extension\_<id>}, and records whether the extension directory, \code{Local Extension Settings} or \code{Sync Extension Settings} are present. The \code{Preferences} and \code{Secure Preferences} files are read as text and checked for a reference to the identifier; a reference is recorded as a \code{profile\_file} artifact with preference metadata. The manifest is a presence inventory: the scanner does not decrypt cookies or parse LevelDB and IndexedDB internals from disk, and the case states this next to the disk tab.
+
+\code{\_finalise\_retention(scan, profile)} then applies the retention policy. The raw profile can run to hundreds of megabytes, so it is deleted by default after the manifest has been read and the record becomes \code{"profile": "deleted"} with a timestamp. The paths entry for the profile is removed so that the interface cannot link to a directory that no longer exists. When the scan was started with the keep-profile option, the directory is retained deliberately and the record is marked \code{retained}. Evidence archives always exclude the raw profile, whether or not it was retained on disk.
+
+\subsection{Standalone Report}
+
+\code{render\_scan\_report(scan)} in \code{vestige/real/report.py} turns the frozen case into a single HTML document with no external assets. All values pass through an escaping helper before they are inserted. The report has the same structure as the case file: a header with the extension name, identifier, engine and scan identifier; a summary strip with residual objects, objects that survived the final clear, network attempts and DOM mutations; a \emph{What it did} reading of the observed behaviour; the declared capabilities; the stage table with the ten stages and their details; the residue and eviction section; and the artifact ledger with its status and survival trails. Because the report is self-contained, it can be archived, printed or opened on a machine without VESTIGE installed.
+
+\section{Local API, Command Line and Desktop Shell}
+
+\subsection{The FastAPI Application}
+
+\code{create\_app(data\_dir=None)} in \code{vestige/app/server.py} builds the FastAPI application. The scan routes delegate to the \code{ScanStore} and \code{ScanManager} of \code{scanner.py}; the inspection routes call \code{inspect\_only} and \code{capabilities} of \code{acquire.py}; the report, export, ZIP and file routes serve files that are already inside a case directory. The API surface is the seventeen routes already listed in Table~\ref{tab:api} of Chapter~2. The handlers add four behaviours that are worth naming here:
+
+\begin{itemize}
+  \item Path validation. Every route that takes a relative file name, such as the file, report and ZIP routes, resolves it beneath a fixed case subdirectory with \code{\_file\_under} and rejects any path that would escape that directory.
+  \item Scan summaries. The list and overview routes return a compact summary built by \code{\_summary(scan)}: status, extension name and version, counts of residual, persistent and evicted artifacts, network attempts, elapsed time and scan time, so that the Archive and Overview screens do not need to download whole cases.
+  \item Immediate submission. A scan submission is persisted and acknowledged at once while the pipeline runs in the worker; the client then follows progress through the stored case and the event stream.
+  \item Client-side routing fallback. Unknown paths that are not API routes return the compiled single-page application, so that a browser refresh on a route such as \code{/archive} or \code{/scan/<id>} works.
+\end{itemize}
+
+The event stream is served as JSON lines. The client passes the sequence number of the last event it has seen, and the server returns only later events, which makes reconnection cheap and idempotent. A browser list is cached briefly so that a page refresh does not spawn a version check for every engine.
+
+\subsection{Command-Line Entry Points and the Native Window}
+
+The package exposes a command-line interface through \code{python -m vestige} or the installed \code{vestige} script. With no arguments it starts the local application and opens a native window through pywebview when that package is available, falling back to the system browser otherwise. The \code{app --no-window} form serves the interface only. The \code{setup} command prepares the managed Chromium runtime, \code{inspect} prints the manifest dossier of a source, and \code{scan} runs the real pipeline from the terminal. The controlled testbed keeps its own commands for calibration batches and dual-writer pairs. Table~\ref{tab:cli} summarises the commands.
+
+\begin{table}[!htbp]
+\centering
+\caption{Command-line entry points of VESTIGE 0.2.0}
+\label{tab:cli}
+\tabfont
+\begin{tabular}{@{}L{0.28\textwidth}L{0.64\textwidth}@{}}
+\toprule
+\textbf{Command} & \textbf{Purpose} \\
+\midrule
+\code{vestige} & Start the local application and open the native window, or the system browser if pywebview is unavailable. \\
+\code{vestige app --no-window} & Serve the local API and interface without opening a window. \\
+\code{vestige setup --install-chromium} & Install or repair the managed Playwright Chromium runtime used as the recommended engine. \\
+\code{vestige inspect <source>} & Acquire an extension source in a temporary directory and print its manifest dossier. \\
+\code{vestige scan <source>} & Run the real pipeline on a source from the terminal and write a case under the application data root. \\
+\code{vestige run --repeats N} & Run a controlled calibration batch on the testbed and evaluate it. \\
+\code{vestige pair --pair <a+b> --repeats N} & Run a dual-writer attribution pair and evaluate it. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Application data lives under \code{\%LOCALAPPDATA\%\textbackslash Vestige} on Windows unless the \code{VESTIGE\_APP\_DATA} environment variable overrides it. Scans are stored in \code{scans\textbackslash<scan-id>} and inspection caches in \code{inspect\textbackslash<token>}. The settings route shows the resolved data root and the layout of a case directory (Figure~\ref{fig:settings}).
+
+\section{Front-End Implementation}
+
+The interface is a React 19 application written in TypeScript and built with Vite. The production bundle is compiled into \code{vestige/app/static} and shipped inside the Python package, so an end user needs no Node toolchain. The application has five routes: Overview, New Scan, Archive, Case File and Settings. A small client-side router maps the route to a view, and the same bundle serves both the native window and an ordinary browser tab.
+
+The visual system, called \emph{Evidence Ledger}, is deliberately closer to an audit file than to a dashboard. The palette uses warm paper, ink and a rust accent; IBM Plex Sans is used for prose and IBM Plex Mono for identifiers, stages and tabular values. Structure comes from numbered section labels, hairline rules and tables rather than floating cards, and motion is limited to short transitions of about 120 to 180 milliseconds. The sidebar shows the workbench routes, the engine address and the build version; on narrow viewports it collapses into a horizontal strip.
+
+The data layer is a thin API client around \code{fetch}. While a scan is running the case view polls the stored case and asks for events after the last sequence number it has received, appending new lines to the event list. The artifact ledger keeps its filter state in the component: a status chip row (all, evicted, observed, reference), a type chip row (cookies, localStorage, IndexedDB, CacheStorage, service worker, profile file, DOM mutation) and a search box. Rows are keyboard-activatable and open the artifact drawer. Dialogs for deletion and cancellation trap focus, close on Escape and lock body scrolling while open. The Evidence reading and Eviction ladder components compute their text from the case fields (residual count, container count, evictions per stage, trigger coverage) rather than from hard-coded strings, so they read the same for the controlled extensions and for a real scan.
+
+\section{User Interface Walkthrough}
+
+This section walks through the interface of VESTIGE 0.2.0 using captures of the final build, grouped by task: the ledger and run log (Section~\ref{sec:ui-ledger}), the case file and report (\ref{sec:ui-case}), the archive (\ref{sec:ui-archive}), starting a scan (\ref{sec:ui-newscan}), live progress and cancellation (\ref{sec:ui-live}), the evidence categories (\ref{sec:ui-evidence}) and the mobile layout and settings (\ref{sec:ui-mobile}). The captures document the interface of scans of the combined calibration extension and of uBlock Origin Lite run through the real pipeline; the controlled measurements are reported in Chapter~6.
+
+\subsection{Artifact Ledger and Run Log}\label{sec:ui-ledger}
+
+The artifact ledger is the central reviewing surface. Each row in Figure~\ref{fig:ledger} is one artifact with its type, origin, object key or name, first-seen stage, eviction stage and status, followed by a survival trail with one square per stage. In the scan shown, cookies for \code{127.0.0.1} and \code{localhost} are marked \code{EVICTED} at \code{S7a} and storage entries for the same origins, including an IndexedDB store named \code{probe}, at \code{S7b}. Status and type chips above the table carry their counts, a search field narrows the list by text, and the footnote states that the ledger records observed objects with provenance, container and value hash rather than a verdict. Figure~\ref{fig:runlog} shows the same case on the \emph{Run log} tab: the left column lists the ten stages with operation, status and detail, and the right column is the numbered event stream from \emph{Scan started} to the installation and worker start, persisted in \code{events.jsonl}.
+
+\uirow{evidence-artifacts.jpg}{Artifact ledger after a completed scan, with status and type filters, origins, first-seen stages, eviction stages and survival trails.}{fig:ledger}{evidence-run.jpg}{Run log tab: the ten stages with status and detail on the left, the numbered event stream on the right.}{fig:runlog}
+
+\subsection{Case File, Evidence Reading and Report}\label{sec:ui-case}
+
+Figure~\ref{fig:casefile} shows the top of a completed case file: package name, version and derived identifier, engine, completion badge, the ten-stage pipeline with its total duration, and four counters summarising the case (residual objects present after uninstall, objects that survived the final clear, network attempts with the number of distinct hosts, and page effects with the number of storage writes). The counters are totals of the ledger that follows, not an aggregate risk value. The evidence reading in Figure~\ref{fig:reading} turns the ledger into a plain-language account: what the extension did, how many objects remained after uninstall, how many were removed by the eviction ladder or the final clear, and how many network requests reached the loopback listener. A coverage strip lists the supporting facts and the eviction ladder shows, for each rung, the number removed and the number still present; its caption repeats that the order is fixed and that an eviction stage is the first operation after which an object was no longer observed, not proof that the operation alone removed it. Figure~\ref{fig:report} shows the standalone HTML report, which repeats the header, counters, reading, capability labels, stage table and residue and eviction sections in one document with no external dependencies. The artifact drawer (Figure~\ref{fig:drawer}) opens over the ledger for one cookie and shows its status, eviction note, survival trail, provenance, value hash, bounded preview and raw metadata; the hash lets a reviewer compare observations without reproducing the stored value. Deletion of a stored case is separated from ordinary navigation and requires the explicit confirmation in Figure~\ref{fig:deletedialog}.
+
+\uirow{case-file.jpg}{Case file of a completed scan: header, ten-stage pipeline, residual counters and the beginning of the evidence reading.}{fig:casefile}{case-reading.jpg}{Evidence reading with coverage strip, eviction ladder and the row of evidence tabs leading to the ledger, network, storage, page changes, disk, screens and run log views.}{fig:reading}
+\uirow{case-report.jpg}{Standalone HTML report rendered from the frozen ledger and case metadata.}{fig:report}{artifact-drawer.jpg}{Artifact detail drawer showing the status, eviction note, survival trail, provenance, value hash, preview and raw metadata for one cookie.}{fig:drawer}
+\uisingle{delete-dialog.jpg}{Confirmation dialog shown before a stored case is deleted.}{fig:deletedialog}
+
+\subsection{Archive and Search}\label{sec:ui-archive}
+
+The Archive route (Figure~\ref{fig:archive}) lists every stored case with the extension icon and name, version and source, a status badge, the number of residual objects, the number that survived the final clear and the scan time. Status filters and the totals (case files, residual objects and objects persistent across the final clear) sit above the table. The archive is the return point for earlier scans: a case is reopened from here without rerunning the browser workflow. Figure~\ref{fig:archivesearch} shows the search field narrowing the list to matching cases while the stored evidence remains unchanged.
+
+\uirow{archive.jpg}{Archive route listing stored cases with status, residual objects, persistent objects and scan time.}{fig:archive}{archive-search.jpg}{Archive search narrowing the case list to matching entries.}{fig:archivesearch}
+
+\subsection{Starting a Scan}\label{sec:ui-newscan}
+
+The New Scan route in Figure~\ref{fig:newscan} is headed \emph{Read one extension}. The source field accepts an unpacked folder, a CRX, ZIP or XPI archive, or a Chrome Web Store URL, and \emph{Read manifest} calls the inspection endpoint without creating a case. The engine list shows detected browsers with a \emph{FULL} badge for supported engines and marks the managed Chromium as recommended; the note below explains that every scan uses a fresh profile under the case directory and never opens or modifies the daily browser profile. Capture options hold the trigger page limit, headless capture and the option to retain the disposable profile. After inspection (Figure~\ref{fig:newscan-options}) the specimen preview holds a dossier card with the extension icon, name, version, source kind, identifier, tree hash, background service worker, content match and host permission counts, factual capability chips and declared matches; a boundary note restates that inspection only reads a manifest. Figure~\ref{fig:manifest} shows the dossier fully: it summarises package-level declarations for reading the later evidence, and a declared permission is never treated as evidence that the permission was exercised.
+
+\uirow{new-scan.jpg}{New Scan route before a source is inspected: extension source, engine selection, capture options and the empty specimen preview.}{fig:newscan}{new-scan-options.jpg}{New Scan route after manifest inspection: capture options, start block and the manifest dossier side by side.}{fig:newscan-options}
+\uisingle{new-scan-manifest.jpg}{Manifest inspection: the dossier shows identity, tree hash, background worker, match counts, capability chips and declared matches.}{fig:manifest}
+
+\subsection{Live Capture, Progress and Cancellation}\label{sec:ui-live}
+
+When a scan starts, the case file is created at once and the interface follows it while the pipeline runs. The \emph{Capture in progress} block in Figure~\ref{fig:live-capture} shows counters for network attempts, storage writes, page visits, eviction operations and events captured so far, a reverse-chronological event stream and the planned pages with scheme, host and match pattern. In the full case file (Figure~\ref{fig:live-scan}) the pipeline strip marks the active stage and elapsed time, the header carries a running badge and the cancel control, and the evidence tabs remain empty until their evidence exists, so a running case cannot be mistaken for a finished one. Cancellation is a deliberate action: the dialog in Figure~\ref{fig:canceldialog} confirms it, an interrupted scan keeps the evidence gathered so far and is marked cancelled, and a scan interrupted by application exit is marked interrupted at the next launch. Screenshots captured during the scan open in a preview drawer (Figure~\ref{fig:screenshot-preview}) labelled with the phase, source URL and capture time; the preview supplements the structured evidence, and the ledger and request log remain the primary record.
+
+\uirow{live-capture.jpg}{Live capture block during the baseline stage: counters, event stream and planned pages.}{fig:live-capture}{live-scan.jpg}{Case file while a scan is running: active stage in the pipeline, elapsed time, live counters and event stream.}{fig:live-scan}
+\uirow{live-cancel-dialog.jpg}{Confirmation dialog for cancelling an active scan.}{fig:canceldialog}{screenshot-preview.jpg}{Screenshot preview drawer for a baseline capture of a generated page.}{fig:screenshot-preview}
+
+\subsection{Evidence Categories}\label{sec:ui-evidence}
+
+The \emph{Evidence} block of the case file separates observations by collection category, and its tabs carry counts so that an empty category is visible at a glance. The \emph{Page changes} tab (Figure~\ref{fig:ev-dom}) lists DOM mutations reported by the page-world observer with time, host, tag, selector and inserted text or attributes; in this scan the combined calibration extension inserted a metadata element, a service-worker injector script, a marker element and a heartbeat script on both loopback pages, at the trigger visit and after reload. The \emph{Network} tab (Figure~\ref{fig:ev-network}) summarises the hosts contacted and lists each loopback request with method, resource type, URL, run identifier and canary parameters; its note states that requests are recorded at the browser context and are not a verdict about intent. The \emph{Storage writes} tab (Figure~\ref{fig:ev-storage}) records live local-storage writes on the two loopback origins, each adding a namespaced key whose value preview is the scan canary, verified against the stored artifact snapshot. The \emph{Disk} tab (Figure~\ref{fig:ev-disk}), shown after the browser closed, reports that the extension directory and extension settings are absent, that \code{Preferences} contains a named reference to the extension identifier, and that the raw profile was deleted after the manifest was read; disk matches are excluded from the residual count. The \emph{Screens} tab (Figure~\ref{fig:ev-screens}) groups captures by phase, one per planned page, each linked to its URL and to the preview drawer of Figure~\ref{fig:screenshot-preview}.
+
+\uirow{evidence-dom.jpg}{Page changes tab: DOM mutations observed in the page, with host, selector and inserted element attributes.}{fig:ev-dom}{evidence-network.jpg}{Network tab: loopback requests with host, method, resource type, URL, run identifier and capture stage.}{fig:ev-network}
+\uirow{evidence-storage.jpg}{Storage writes tab: live page-origin storage events for the two loopback hosts with key and value preview.}{fig:ev-storage}{evidence-disk.jpg}{Disk tab: file-presence manifest of the disposable profile after the browser closed, with retention state.}{fig:ev-disk}
+\uisingle{evidence-screens.jpg}{Screens tab: captured page images grouped by phase, one per planned page, each linked to its URL.}{fig:ev-screens}
+
+\subsection{Mobile Layout, Settings and Browser Engines}\label{sec:ui-mobile}
+
+The same interface is usable at mobile width; the captures in Figures~\ref{fig:mobile-overview} to~\ref{fig:mobile-evidence} were taken at a viewport width of 390 pixels. They demonstrate the responsive layout of the local interface, not a separate mobile scanning engine, because browser automation always runs on the machine that hosts VESTIGE. The Overview, case file and evidence views stack into one column, with a horizontal route strip, wrapped pipeline tiles and a single-column ledger. The Settings route (Figure~\ref{fig:settings}) describes the workbench as a local process: the storage section prints the data root and the layout of a case directory (\code{scan.json}, \code{events.jsonl}, \code{evidence/}, \code{source/} and \code{profile/} only when retention was requested), the engine section lists the API address, version, two loopback trigger listeners, the one-scan-at-a-time rule and case totals, and the support matrix marks Chromium as fully supported, Firefox as experimental and Safari as not supported. Figure~\ref{fig:settings-engines} shows the detected browser engines with executable versions, usability badges and support notes; the verified workflow in this release is Chromium-based.
+
+\uimobile{mobile-overview.jpg}{Mobile Overview at 390 px width: headline, start control and stacked case counters.}{fig:mobile-overview}{mobile-case.jpg}{Mobile case file: header, action row, wrapped pipeline tiles and residual counter.}{fig:mobile-case}{mobile-evidence.jpg}{Mobile evidence view: filter chips, search field and the artifact ledger in a single column.}{fig:mobile-evidence}
+\uirow{settings.jpg}{Settings route: data root and case directory layout, engine details, case totals, support matrix and evidence boundary.}{fig:settings}{settings-engines.jpg}{Settings: browser engines detected on the host with version, usability badge and support notes.}{fig:settings-engines}
+
+Table~\ref{tab:routes} summarises how the five routes map onto the screens of this section.
+
+\begin{table}[!htbp]
+\centering
+\caption{Routes of the interface and the screens that document them}
+\label{tab:routes}
+\tabfont
+\begin{tabular}{@{}L{0.14\textwidth}L{0.20\textwidth}L{0.57\textwidth}@{}}
+\toprule
+\textbf{Route} & \textbf{Figures} & 
+\textbf{Primary task} \\
+\midrule
+Overview & 3.1, 4.22 & Engine state, aggregate counters, method summary, recent cases and the entry point to a new scan. \\
+New Scan & 4.10--4.12 & Choose an extension source and engine, inspect the manifest dossier, set capture options and start the scan. \\
+Archive & 4.8, 4.9 & List, search, reopen and delete stored cases. \\
+Case File & 4.1--4.7, 4.13--4.21, 4.23, 4.24 & Follow a live scan, read its evidence reading, eviction ladder, ledger, evidence categories, disk manifest, screens and run log; open, report and export. \\
+Settings & 4.25, 4.26 & Storage location and case layout, engine facts, detected browsers, support matrix and boundary note. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Concurrency, Persistence and Integrity}
+
+The concurrency model follows from the safety boundary. The trigger listeners occupy the privileged loopback ports 80 and 443, so two scans cannot run side by side on one machine. \code{ScanManager} therefore owns a single worker thread. \code{submit} stores the new case and queues the work, and the executor runs one pipeline to completion or cancellation before it starts the next. The API remains responsive while a scan runs because request handlers only read and write the case store, while the worker thread owns the browser session and the trigger server.
+
+Case state is persisted as JSON in \code{scan.json}. \code{ScanStore.save} serialises the record to a temporary file in the same directory and replaces the real file with an atomic rename, so a reader never sees a half-written case and a crash cannot leave a truncated \code{scan.json} in place of the previous version. Writes to a case are guarded by a re-entrant lock shared with the event log. Events are appended to \code{events.jsonl}, one JSON object per line, each with a sequence number, a timestamp, a type, a title, an optional detail and optional structured data. The event endpoint returns only events after a caller-supplied sequence number, which lets the case view poll cheaply and resume cleanly after a page reload or a dropped connection.
+
+At start-up, \code{create\_app} calls \code{ScanStore.recover\_interrupted()}. Any case whose stored status is still \code{running} or \code{queued} is marked \code{interrupted} and its unfinished stage is closed, because no worker can still be executing a pipeline from a previous process. Partial evidence is kept: a case marked interrupted can still be opened, read and exported, but it is never presented as complete. The same principle applies to cancellation during a live scan. The cancel request sets the event, the pipeline stops at the next check point and the case ends with status \code{cancelled}; evidence gathered up to that point remains available and is labelled with its last recorded stage.
+
+Integrity rests on three properties of the stored evidence. Provenance is recorded for every observation: the scan identifier, stage, page URL or host, timestamp and collector that produced it. Values are represented by a bounded preview and a SHA-256 digest, so two observations of the same object can be compared without the case retaining or exposing the full payload. And every stage transition is written both to the case record and to the event log before the next stage starts, so an interrupted or cancelled case shows exactly how far it progressed. Table~\ref{tab:casefiles} lists the files that make up a stored case.
+
+\begin{table}[!htbp]
+\centering
+\caption{Files that make up a stored case directory}
+\label{tab:casefiles}
+\tabfont
+\begin{tabular}{@{}L{0.325\textwidth}L{0.535\textwidth}@{}}
+\toprule
+\textbf{Entry} & \textbf{Content} \\
+\midrule
+\code{scan.json} & Case manifest and result: status, extension dossier, planned pages, stages, artifacts, summary, warnings, retention record and paths. \\
+\code{events.jsonl} & Append-only event stream with sequence numbers, times, types, titles and details. \\
+\code{evidence/artifacts.json} & Copy of the artifact ledger at the end of the run. \\
+\code{evidence/requests.jsonl}, \code{requests.json} & Loopback request log written during the run, then frozen as a JSON list. \\
+\code{evidence/storage-events.json}, \code{mutations.json} & Storage writes and DOM mutations reported by the page instrumentation. \\
+\code{evidence/summary.json} & Stage summary, counts and disk manifest at the end of the run. \\
+\code{evidence/screens/} & PNG captures taken before installation and while the extension was active. \\
+\code{source/} & Normalised copy of the extension package that was scanned. \\
+\code{profile/} & Disposable browser profile; deleted after the disk manifest is read unless retention was requested. \\
+\code{report.html} & Standalone HTML report rendered from the frozen case. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Three classes of failure are handled explicitly. Intake errors are reported before any browser work begins. Runtime errors mark the stage failed, log the message and end the scan with status \code{failed}, keeping the evidence already collected. Cleanup is best effort: the trigger server is stopped and the browser closed in a \code{finally} block, so loopback ports are released and the disposable profile is removed even when a stage raises. The Stage 04 identifier check and Stage 06 target-disappearance check are strict: if Chromium cannot confirm installation or removal, the scan reports failure rather than presenting an unverified state as post-uninstall residue.
+
+A coverage block on the case file counts planned pages exercised, trigger effects and storage writes observed, whether the service worker started, baseline objects recorded and whether uninstall was confirmed; it lets a reader tell a scan that found nothing from a scan that had no opportunity to see anything.
+
+\section{Installation and Execution}
+
+The application is distributed as a Python package named \code{vestige}, version 0.2.0, requiring Python 3.11 or later. Its runtime dependencies are Playwright (browser automation), FastAPI and Uvicorn (local API), python-multipart (uploads), cryptography (trigger certificate) and pywebview (optional native window). The interface is precompiled into the package, so no Node toolchain is needed; during development the project is installed in editable mode with its test dependencies, and the managed Chromium runtime is installed once through Playwright.
+
+Table~\ref{tab:install} lists the installation and execution steps. After \code{vestige setup --install-chromium}, the user starts the application with \code{vestige}; the native window opens on the Overview route. \emph{New scan} leads to the route of Figure~\ref{fig:newscan}, where the user supplies a source, reads the manifest dossier and starts the scan. VESTIGE creates the case directory, runs the ten stages in an isolated profile and displays the case file with its report, evidence tabs and export controls.
+
+\begin{table}[!htbp]
+\centering
+\caption{Installation, verification and execution commands}
+\label{tab:install}
+\tabfont
+\begin{tabular}{@{}L{0.40\textwidth}L{0.46\textwidth}@{}}
+\toprule
+\textbf{Command} & \textbf{Effect} \\
+\midrule
+\code{pip install -e .} & Install VESTIGE 0.2.0 and its runtime dependencies from the repository. \\
+\code{pip install -e ".[dev]"} & Add pytest, httpx and markdown for the test and calibration tooling. \\
+\code{python -m playwright install chromium} or \code{vestige setup --install-chromium} & Install the managed Chromium runtime recommended for scans. \\
+\code{vestige} & Start the local API, serve the bundled interface and open the native window. \\
+\code{vestige app --no-window} & Serve the interface only, for use in an ordinary browser tab. \\
+\code{python -m pytest} & Run the unit, API, CLI and integration tests described in Chapter~5. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Scan time depends mainly on the number of planned trigger pages, because each stage visits every page and waits briefly for scripts to settle; in the verified examples of Chapter~6 a small extension took roughly half a minute to a minute. Lowering the trigger page limit shortens a scan, while a larger limit exercises more declared match patterns. The disposable profile is removed at the end of each scan unless retention was requested.
+
+Development and test commands live in the source repository and are not part of the end-user scan workflow. The repository also holds the controlled calibration testbed (six synthetic extensions, the controlled site, stage snapshots, the classifier and evaluation scripts); it is invoked through its own command line, so scanning an arbitrary extension exercises only the real pipeline described in this chapter.
