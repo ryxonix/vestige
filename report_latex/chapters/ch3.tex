@@ -307,48 +307,58 @@ Figure~\ref{fig:usecase} shows the actors and use cases of the workbench. The pr
 \begin{figure}[!htbp]
   \centering
   \begin{tikzpicture}[
-      uc/.style={draw=boxline, fill=boxblue, ellipse, align=center, font=\scriptsize, inner sep=1pt, minimum height=0.95cm, minimum width=6.0cm, text width=5.1cm},
-      act/.style={font=\scriptsize\bfseries, align=center}
+      uc/.style={draw=boxline, fill=boxblue, ellipse, align=center, font=\scriptsize, inner sep=1pt, minimum height=0.92cm, minimum width=6.5cm},
+      assoc/.style={draw=black!65, line width=0.5pt},
+      actorlabel/.style={font=\scriptsize\bfseries, align=center, text width=1.5cm}
     ]
-    \draw[draw=black!65, rounded corners=3pt] (1.6,0.5) rectangle (16.4,-8.25);
-    \node[font=\scriptsize\bfseries, anchor=north west] at (1.7,0.45) {VESTIGE workbench};
-    % Actor: operator
-    \begin{scope}[shift={(0.72,-4.0)}]
-      \draw[thick] (0,0.42) circle (0.13);
-      \draw[thick] (0,0.29) -- (0,-0.05);
-      \draw[thick] (-0.22,0.18) -- (0.22,0.18);
-      \draw[thick] (0,-0.05) -- (-0.17,-0.36);
-      \draw[thick] (0,-0.05) -- (0.17,-0.36);
-      \node[act, below=1pt] at (0,-0.42) {Operator /\\ Auditor};
+    % System boundary
+    \draw[draw=black!55, line width=0.6pt, rounded corners=4pt] (2.15,0.55) rectangle (16.40,-8.95);
+    \node[font=\scriptsize\bfseries, anchor=north west, inner sep=1pt] at (2.27,0.47) {VESTIGE workbench};
+    % Operator / auditor use cases (left column)
+    \foreach \lbl [count=\i from 0] in {
+        {Inspect source and manifest},
+        {Start, monitor or cancel a scan},
+        {Review case file and evidence ledger},
+        {Open artifact detail drawer},
+        {Review eviction and coverage},
+        {Export report, JSON or ZIP},
+        {Search archive and delete a case},
+        {Configure engines and retention}
+      } {
+        \node[uc] (a\i) at (5.80, {-\i*1.08-0.60}) {\lbl};
+      }
+    % Controlled-testbed researcher use cases (right column)
+    \foreach \lbl [count=\i from 0] in {
+        {Run controlled calibration batch},
+        {Run dual-writer attribution pair},
+        {Review calibration metrics}
+      } {
+        \node[uc] (b\i) at (12.75, {-\i*1.08-3.30}) {\lbl};
+      }
+    % Actor: operator / auditor
+    \begin{scope}[shift={(1.00,-4.20)}]
+      \draw[line width=0.9pt, line cap=round] (0,0.37) circle (0.15);
+      \draw[line width=0.9pt, line cap=round] (0,0.22) -- (0,-0.12);
+      \draw[line width=0.9pt, line cap=round] (-0.27,0.12) -- (0.27,0.12);
+      \draw[line width=0.9pt, line cap=round] (0,-0.12) -- (-0.22,-0.52);
+      \draw[line width=0.9pt, line cap=round] (0,-0.12) -- (0.22,-0.52);
+      \node[actorlabel, anchor=north] at (0,-0.64) {Operator /\\ Auditor};
     \end{scope}
-    % Actor: researcher
-    \begin{scope}[shift={(17.15,-5.5)}]
-      \draw[thick] (0,0.42) circle (0.13);
-      \draw[thick] (0,0.29) -- (0,-0.05);
-      \draw[thick] (-0.22,0.18) -- (0.22,0.18);
-      \draw[thick] (0,-0.05) -- (-0.17,-0.36);
-      \draw[thick] (0,-0.05) -- (0.17,-0.36);
-      \node[act, below=1pt] at (0,-0.42) {Researcher /\\ Developer};
+    % Actor: researcher / developer
+    \begin{scope}[shift={(17.55,-4.20)}]
+      \draw[line width=0.9pt, line cap=round] (0,0.37) circle (0.15);
+      \draw[line width=0.9pt, line cap=round] (0,0.22) -- (0,-0.12);
+      \draw[line width=0.9pt, line cap=round] (-0.27,0.12) -- (0.27,0.12);
+      \draw[line width=0.9pt, line cap=round] (0,-0.12) -- (-0.22,-0.52);
+      \draw[line width=0.9pt, line cap=round] (0,-0.12) -- (0.22,-0.52);
+      \node[actorlabel, anchor=north] at (0,-0.64) {Researcher /\\ Developer};
     \end{scope}
-    % Left column use cases (operator / auditor)
-    \node[uc] (a1) at (4.75,-0.05) {Inspect extension source and manifest};
-    \node[uc] (a2) at (4.75,-1.13) {Start, monitor or cancel a scan};
-    \node[uc] (a3) at (4.75,-2.21) {Review case file and evidence ledger};
-    \node[uc] (a4) at (4.75,-3.29) {Open artifact detail drawer};
-    \node[uc] (a5) at (4.75,-4.37) {Review eviction ladder and coverage};
-    \node[uc] (a6) at (4.75,-5.45) {Export report, JSON or evidence ZIP};
-    \node[uc] (a7) at (4.75,-6.53) {Search archive and delete a case};
-    \node[uc] (a8) at (4.75,-7.61) {Configure browser engines and retention};
-    % Right column use cases (researcher / developer)
-    \node[uc] (b1) at (12.35,-3.83) {Run controlled calibration batch};
-    \node[uc] (b2) at (12.35,-5.50) {Run dual-writer attribution pair};
-    \node[uc] (b3) at (12.35,-7.17) {Review calibration metrics};
-    % Operator associations
-    \foreach \u in {a1,a2,a3,a4,a5,a6,a7,a8} { \draw[black!68] (0.93,-3.82) -- (\u.west); }
-    % Researcher associations
-    \foreach \u in {b1,b2,b3} { \draw[black!68] (16.94,-5.32) -- (\u.east); }
+    % Associations: operator / auditor
+    \foreach \i in {0,...,7} { \draw[assoc] (1.32,-4.08) -- (a\i.west); }
+    % Associations: researcher / developer
+    \foreach \i in {0,...,2} { \draw[assoc] (17.23,-4.08) -- (b\i.east); }
   \end{tikzpicture}
-    \caption{Use case diagram of VESTIGE: operator/auditor use cases and controlled-testbed researcher use cases.}
+  \caption{Use case diagram of VESTIGE: operator/auditor use cases and controlled-testbed researcher use cases.}
   \label{fig:usecase}
 \end{figure}
 
