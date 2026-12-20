@@ -110,11 +110,11 @@
   {}
   {\hfill\thecontentspage}
 \newcounter{lofnum}
-\titlecontents{figure}[0pt]
+\titlecontents{figure}[6.9em]
   {\addvspace{0pt}}
-  {\stepcounter{lofnum}\makebox[1.9em][l]{\thelofnum.}\makebox[5.0em][l]{Fig \thecontentslabel}}
+  {\hspace*{-6.9em}\stepcounter{lofnum}\makebox[1.9em][l]{\thelofnum.}\makebox[5.0em][l]{Fig \thecontentslabel}}
   {}
-  {\hfill\thecontentspage}
+  {\hspace{0.8em}\hfill\thecontentspage}
 
 % ---------- Headers and footers ----------
 \usepackage{fancyhdr}
@@ -263,7 +263,7 @@
   \frontheading{LIST OF FIGURES}
   \vspace{0.6em}
   \setcounter{lofnum}{0}%
-  \begingroup\footnotesize\csname @starttoc\endcsname{lof}\endgroup%
+  \begingroup\csname @starttoc\endcsname{lof}\endgroup%
 }
 
 % ---------- Compact screenshot rows for the interface walkthrough ----------
