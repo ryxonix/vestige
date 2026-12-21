@@ -111,16 +111,16 @@
   {\hfill\thecontentspage}
 \newcounter{lofnum}
 \titlecontents{figure}[6.9em]
-  {\addvspace{0pt}}
+  {\addvspace{4.5pt}}
   {\hspace*{-6.9em}\stepcounter{lofnum}\makebox[1.9em][l]{\thelofnum.}\makebox[5.0em][l]{Fig \thecontentslabel}}
   {}
-  {\hspace{0.8em}\hfill\thecontentspage}
+  {\nobreak\hspace{1.6em}\hfill\nobreak\thecontentspage}
 \newcounter{lotnum}
 \titlecontents{table}[7.9em]
-  {\addvspace{0pt}}
+  {\addvspace{4.5pt}}
   {\hspace*{-7.9em}\stepcounter{lotnum}\makebox[1.9em][l]{\thelotnum.}\makebox[6.0em][l]{Table \thecontentslabel}}
   {}
-  {\hspace{0.8em}\hfill\thecontentspage}
+  {\nobreak\hspace{1.6em}\hfill\nobreak\thecontentspage}
 
 % ---------- Headers and footers ----------
 \usepackage{fancyhdr}
@@ -278,9 +278,9 @@
 \newcommand{\lofpage}{%
   \clearpage
   \phantomsection\addcontentsline{toc}{frontmatter}{List of figures}%
-  \begingroup\fontsize{10}{12}\selectfont\setlength{\parskip}{0pt}%
+  \begingroup\fontsize{12}{17}\selectfont\setlength{\parskip}{0pt}%
   \frontheading{LIST OF FIGURES}
-  \vspace{0.6em}
+  \vspace{1.5em}
   \setcounter{lofnum}{0}%
   \csname @starttoc\endcsname{lof}%
   \endgroup
@@ -289,9 +289,9 @@
 \newcommand{\lotpage}{%
   \clearpage
   \phantomsection\addcontentsline{toc}{frontmatter}{List of tables}%
-  \begingroup\fontsize{10}{12}\selectfont\setlength{\parskip}{0pt}%
+  \begingroup\fontsize{12}{17}\selectfont\setlength{\parskip}{0pt}%
   \frontheading{LIST OF TABLES}
-  \vspace{0.6em}
+  \vspace{1.5em}
   \setcounter{lotnum}{0}%
   \csname @starttoc\endcsname{lot}%
   \endgroup
