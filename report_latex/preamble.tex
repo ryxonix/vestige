@@ -37,7 +37,7 @@
 \usepackage{setspace}
 \linespread{1.03}
 \setlength{\parindent}{0pt}
-\setlength{\parskip}{0.20\baselineskip plus 1pt minus 0.5pt}
+\setlength{\parskip}{7pt plus 1pt minus 0.5pt}
 \setlength{\emergencystretch}{2.5em}
 \widowpenalty=10000
 \clubpenalty=10000
@@ -84,12 +84,12 @@
 
 % ---------- Headings ----------
 \usepackage{titlesec}
-\titleformat{\section}[hang]{\normalfont\fontsize{13}{15}\selectfont\bfseries}{\thesection}{0.6em}{}
-\titlespacing*{\section}{0pt}{8pt plus 2pt minus 1pt}{2pt}
-\titleformat{\subsection}[hang]{\normalfont\fontsize{11.5}{14}\selectfont\bfseries}{\thesubsection}{0.6em}{}
-\titlespacing*{\subsection}{0pt}{6pt plus 2pt minus 1pt}{1.5pt}
-\titleformat{\subsubsection}[hang]{\normalfont\fontsize{11.5}{14}\selectfont\bfseries}{\thesubsubsection}{0.6em}{}
-\titlespacing*{\subsubsection}{0pt}{6pt plus 2pt minus 1pt}{1pt}
+\titleformat{\section}[hang]{\normalfont\fontsize{14}{24.1}\selectfont\bfseries}{\thesection}{0.6em}{}
+\titlespacing*{\section}{0pt}{16pt plus 2pt minus 1pt}{2pt}
+\titleformat{\subsection}[hang]{\normalfont\fontsize{12}{20.7}\selectfont\bfseries}{\thesubsection}{0.6em}{}
+\titlespacing*{\subsection}{0pt}{10pt plus 2pt minus 1pt}{1pt}
+\titleformat{\subsubsection}[hang]{\normalfont\fontsize{12}{20.7}\selectfont\bfseries}{\thesubsubsection}{0.6em}{}
+\titlespacing*{\subsubsection}{0pt}{8pt plus 2pt minus 1pt}{1pt}
 \setcounter{secnumdepth}{3}
 \setcounter{tocdepth}{1}
 
@@ -250,6 +250,15 @@
   \end{center}
   \vspace*{\fill}
   \clearpage
+  \thispagestyle{fancy}%
+  \begingroup
+    \setlength{\parskip}{0pt}%
+    \centering
+    \fontsize{14}{24.1}\selectfont\bfseries
+    CHAPTER \thechapternum\par
+    #1\par
+  \endgroup
+  \vspace{0pt}%
 }
 
 \newcommand{\frontheading}[1]{%
@@ -259,57 +268,64 @@
 \newcommand{\tocpage}{%
   \clearpage
   \phantomsection\addcontentsline{toc}{frontmatter}{Table of contents}%
+  \begingroup\fontsize{10}{12}\selectfont\setlength{\parskip}{0pt}%
   \frontheading{TABLE OF CONTENTS}
   \vspace{0.6em}
   \csname @starttoc\endcsname{toc}%
+  \endgroup
 }
 
 \newcommand{\lofpage}{%
   \clearpage
   \phantomsection\addcontentsline{toc}{frontmatter}{List of figures}%
+  \begingroup\fontsize{10}{12}\selectfont\setlength{\parskip}{0pt}%
   \frontheading{LIST OF FIGURES}
   \vspace{0.6em}
   \setcounter{lofnum}{0}%
-  \begingroup\csname @starttoc\endcsname{lof}\endgroup%
+  \csname @starttoc\endcsname{lof}%
+  \endgroup
 }
 
 \newcommand{\lotpage}{%
   \clearpage
   \phantomsection\addcontentsline{toc}{frontmatter}{List of tables}%
+  \begingroup\fontsize{10}{12}\selectfont\setlength{\parskip}{0pt}%
   \frontheading{LIST OF TABLES}
   \vspace{0.6em}
   \setcounter{lotnum}{0}%
-  \begingroup\csname @starttoc\endcsname{lot}\endgroup%
+  \csname @starttoc\endcsname{lot}%
+  \endgroup
 }
 
-% ---------- Compact screenshot rows for the interface walkthrough ----------
-\newcommand{\uishi}[3]{%
-  \begin{minipage}[t]{0.492\textwidth}
+% ---------- Full-width screenshots for the interface walkthrough ----------
+\newcommand{\uishot}[3]{%
+  \begin{figure}[!htbp]
     \centering
-    \includegraphics[width=\linewidth,height=2.05in,keepaspectratio]{#1}\par
-    \captionsetup{font=footnotesize,skip=2pt,justification=centering,textfont=bf}%
-    \captionof{figure}{#2}\label{#3}
-  \end{minipage}%
+    \includegraphics[width=0.94\textwidth,height=0.62\textheight,keepaspectratio]{#1}
+    \captionsetup{font=footnotesize,skip=4pt,justification=centering,textfont=bf}%
+    \caption{#2}\label{#3}
+  \end{figure}%
 }
 \newcommand{\uirow}[6]{%
-  \par\noindent
-  \uishi{#1}{#2}{#3}\hfill\uishi{#4}{#5}{#6}\par\vspace{2pt}%
+  \uishot{#1}{#2}{#3}%
+  \uishot{#4}{#5}{#6}%
 }
 \newcommand{\uisingle}[3]{%
-  \par\noindent
-  \uishi{#1}{#2}{#3}\par\vspace{2pt}%
+  \uishot{#1}{#2}{#3}%
 }
 \newcommand{\uimob}[3]{%
-  \begin{minipage}[t]{0.325\textwidth}
+  \begin{minipage}[t]{0.32\textwidth}
     \centering
-    \includegraphics[width=\linewidth,height=2.5in,keepaspectratio]{#1}\par
-    \captionsetup{font=footnotesize,skip=2pt,justification=centering,textfont=bf}%
+    \includegraphics[width=\linewidth,keepaspectratio]{#1}\par
+    \captionsetup{font=footnotesize,skip=3pt,justification=centering,textfont=bf}%
     \captionof{figure}{#2}\label{#3}
   \end{minipage}%
 }
 \newcommand{\uimobile}[9]{%
-  \par\noindent
-  \uimob{#1}{#2}{#3}\hfill\uimob{#4}{#5}{#6}\hfill\uimob{#7}{#8}{#9}\par\vspace{2pt}%
+  \begin{figure}[!htbp]
+    \centering
+    \uimob{#1}{#2}{#3}\hfill\uimob{#4}{#5}{#6}\hfill\uimob{#7}{#8}{#9}
+  \end{figure}%
 }
 
 % Shorthand for code-like identifiers

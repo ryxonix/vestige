@@ -1,4 +1,4 @@
-﻿% =====================================================================
+% =====================================================================
 %  CHAPTER 1 -- SYSTEM ANALYSIS
 % =====================================================================
 \startchapter{SYSTEM ANALYSIS}
@@ -23,131 +23,139 @@ The work makes a deliberate distinction between behaviour and intent. VESTIGE me
 
 The literature on browser-extension security is extensive, but it has developed along separate tracks: dynamic analysis of malicious behaviour, measurement of privacy leakage and fingerprinting, analysis of extension updates, abuse of service workers and cache storage on the web platform, forensic extraction of browser artifacts, and machine-learning detection at store scale. The following survey reviews representative work from each track and identifies the gap that VESTIGE addresses. Table~\ref{tab:priorart} summarises the comparison.
 
-\subsection*{REF [1] Hulk: Eliciting Malicious Behaviour in Browser Extensions}
+\newcommand{\litref}[2]{%
+  \par\addvspace{9pt}%
+  \noindent\hspace*{0.49cm}{\fontsize{12}{20.7}\selectfont\bfseries REF [ #1 ] #2.}\par
+}
+\newcommand{\litheading}[1]{%
+  \par\noindent\hspace*{0.49cm}{\fontsize{12}{20.7}\selectfont\bfseries #1}\par
+}
 
-\textbf{REF [1] A. Kapravelos, C. Grier, N. Chachra, C. Kruegel, G. Vigna and V. Paxson, ``Hulk: Eliciting Malicious Behavior in Browser Extensions,'' in \emph{Proceedings of the 23rd USENIX Security Symposium}, 2014, pp. 641--655.} This paper presents Hulk, an automated dynamic analysis system for browser extensions. The central problem Hulk addresses is that malicious behaviour is often dormant until specific events occur, so passive observation of an installed extension reveals little. Hulk therefore drives the extension with HoneyPages, synthetic pages crafted to trigger event handlers, combined with an event fuzzer that exercises the extension's background logic. The system was applied at scale to tens of thousands of Chrome extensions and analysed the URLs and DOM manipulations involved. The findings showed that a sizeable minority of extensions engage in suspicious behaviour such as obfuscated code, silent DOM modification and collection of user information.
+\litref{1}{Hulk: Eliciting Malicious Behaviour in Browser Extensions}
+This paper presents Hulk, an automated dynamic analysis system for browser extensions. The central problem Hulk addresses is that malicious behaviour is often dormant until specific events occur, so passive observation of an installed extension reveals little. Hulk therefore drives the extension with HoneyPages, synthetic pages crafted to trigger event handlers, combined with an event fuzzer that exercises the extension's background logic. The system was applied at scale to tens of thousands of Chrome extensions and analysed the URLs and DOM manipulations involved. The findings showed that a sizeable minority of extensions engage in suspicious behaviour such as obfuscated code, silent DOM modification and collection of user information.
 
-\textbf{Advantages:} Hulk established the principle that extension behaviour must be actively elicited rather than passively logged, and it demonstrated that synthetic trigger pages can expose behaviour that a static inspection of the manifest would miss. Its event-fuzzing idea remains the conceptual ancestor of trigger-page generation in later workbenches.
+\litheading{Advantages:}
+Hulk established the principle that extension behaviour must be actively elicited rather than passively logged, and it demonstrated that synthetic trigger pages can expose behaviour that a static inspection of the manifest would miss. Its event-fuzzing idea remains the conceptual ancestor of trigger-page generation in later workbenches.
 
-\textbf{Disadvantages:}
-\begin{itemize}
+\litheading{Disadvantages:}
+\begin{itemize}[leftmargin=1.15em,labelsep=0.45em,topsep=0pt,itemsep=0pt,parsep=0pt]
   \item The analysis targets malicious behaviour while the extension is alive; it does not follow state through uninstall or cleanup.
   \item Verdicts are produced by a classifier over elicited events, which makes the output a risk judgement rather than an inspectable artifact record.
   \item The framework depends on a specific historical Chrome extension architecture and does not cover MV3 service workers or the modern CDP extension lifecycle.
 \end{itemize}
 
-\subsection*{REF [2] Extended Tracking Powers}
+\litref{2}{Extended Tracking Powers}
+This work studies how browser extensions change the flow of user data between websites. By instrumenting extensions and the pages they interact with, the authors measure how extensions relay information from one origin to another and how they broaden the tracking surface of a browser. The paper shows that extensions can act as intermediaries that observe page content and transmit derived data, weakening the same-origin isolation that users and site operators normally assume.
 
-\textbf{REF [2] O. Starov and N. Nikiforakis, ``Extended Tracking Powers: Measuring the Privacy Diffusion Enabled by Browser Extensions,'' in \emph{Proceedings of the 26th International Conference on World Wide Web (WWW)}, 2017, pp. 1481--1490.} This work studies how browser extensions change the flow of user data between websites. By instrumenting extensions and the pages they interact with, the authors measure how extensions relay information from one origin to another and how they broaden the tracking surface of a browser. The paper shows that extensions can act as intermediaries that observe page content and transmit derived data, weakening the same-origin isolation that users and site operators normally assume.
+\litheading{Advantages:}
+It treats the extension as a data-flow intermediary and provides a measurement methodology for observing cross-origin propagation, which remains relevant to any tool that monitors extension network activity.
 
-\textbf{Advantages:} It treats the extension as a data-flow intermediary and provides a measurement methodology for observing cross-origin propagation, which remains relevant to any tool that monitors extension network activity.
-
-\textbf{Disadvantages:}
-\begin{itemize}
+\litheading{Disadvantages:}
+\begin{itemize}[leftmargin=1.15em,labelsep=0.45em,topsep=0pt,itemsep=0pt,parsep=0pt]
   \item The focus is on live information leakage; the study does not examine what remains in the profile after the extension is removed.
   \item The methodology is oriented toward large-scale measurement of store extensions rather than repeatable case files for a single package.
   \item Cleanup, eviction and post-removal persistence are outside its scope.
 \end{itemize}
 
-\subsection*{REF [3] Unnecessarily Identifiable}
+\litref{3}{Unnecessarily Identifiable}
+This paper investigates how extensions make users identifiable to websites. The authors separate page modifications that are required for an extension's functionality from modifications that are unnecessary, which they term extension bloat. By analysing extension code and the modifications it introduces into pages, they show that bloat creates detectable side effects that can be used to fingerprint the browser and, indirectly, the user.
 
-\textbf{REF [3] O. Starov, P. Laperdrix, A. Kapravelos and N. Nikiforakis, ``Unnecessarily Identifiable: Quantifying the Fingerprintability of Browser Extensions Due to Bloat,'' in \emph{Proceedings of the World Wide Web Conference (WWW)}, 2019.} This paper investigates how extensions make users identifiable to websites. The authors separate page modifications that are required for an extension's functionality from modifications that are unnecessary, which they term extension bloat. By analysing extension code and the modifications it introduces into pages, they show that bloat creates detectable side effects that can be used to fingerprint the browser and, indirectly, the user.
+\litheading{Advantages:}
+The paper provides a careful notion of what is ``necessary'' versus incidental in extension page effects, and it highlights that side effects which are invisible to the user can still be observed by third-party scripts.
 
-\textbf{Advantages:} The paper provides a careful notion of what is ``necessary'' versus incidental in extension page effects, and it highlights that side effects which are invisible to the user can still be observed by third-party scripts.
-
-\textbf{Disadvantages:}
-\begin{itemize}
+\litheading{Disadvantages:}
+\begin{itemize}[leftmargin=1.15em,labelsep=0.45em,topsep=0pt,itemsep=0pt,parsep=0pt]
   \item Fingerprintability is measured while the extension is installed; the persistence of identifier-like artifacts after uninstall is not evaluated.
   \item The unit of analysis is the modification itself, not the storage container, survival trail or cleanup stage of an artifact.
   \item The work does not offer an interactive evidence tool for inspecting a particular extension case.
 \end{itemize}
 
-\subsection*{REF [4] You've Changed}
+\litref{4}{You've Changed}
+This work addresses a practical attack route: an extension can be benign when first installed and become malicious in a later update. The authors analyse a large corpus of historical extension versions and propose a two-stage system that identifies suspicious updates from changes in code and behaviour, combined with signals such as rating anomalies. The study shows that update deltas carry powerful evidence of malicious intent and that many users are exposed to changed behaviour long after the initial trust decision.
 
-\textbf{REF [4] N. Pantelaios, N. Nikiforakis and A. Kapravelos, ``You've Changed: Detecting Malicious Browser Extensions through their Update Deltas,'' in \emph{Proceedings of the ACM SIGSAC Conference on Computer and Communications Security (CCS)}, 2020.} This work addresses a practical attack route: an extension can be benign when first installed and become malicious in a later update. The authors analyse a large corpus of historical extension versions and propose a two-stage system that identifies suspicious updates from changes in code and behaviour, combined with signals such as rating anomalies. The study shows that update deltas carry powerful evidence of malicious intent and that many users are exposed to changed behaviour long after the initial trust decision.
+\litheading{Advantages:}
+The paper makes a strong case for looking at extension behaviour across versions and demonstrates the value of longitudinal data for security assessment.
 
-\textbf{Advantages:} The paper makes a strong case for looking at extension behaviour across versions and demonstrates the value of longitudinal data for security assessment.
-
-\textbf{Disadvantages:}
-\begin{itemize}
+\litheading{Disadvantages:}
+\begin{itemize}[leftmargin=1.15em,labelsep=0.45em,topsep=0pt,itemsep=0pt,parsep=0pt]
   \item Detection is oriented toward malicious update identification, not toward inventorying residual state for a removed extension.
   \item The method requires a large corpus of historical packages and is not designed for a local, single-package inspection.
   \item The analysis ends at the verdict level and does not report per-artifact survival or cleanup ordering.
 \end{itemize}
 
-\subsection*{REF [5] Awakening the Web's Sleeper Agents}
+\litref{5}{Awakening the Web's Sleeper Agents}
+This paper examines service workers as a privacy threat on the web platform. Service workers are event-driven scripts that a site registers to intercept requests and run in the background, and the authors show how their capabilities can be misused to retain and relay information even when a user is not actively interacting with the site. The paper analyses the workings of service workers and reports a large-scale measurement of their use and misuse across popular websites.
 
-\textbf{REF [5] S. Karami, P. Ilia and J. Polakis, ``Awakening the Web's Sleeper Agents: Misusing Service Workers for Privacy Leakage,'' in \emph{Proceedings of the Network and Distributed System Security Symposium (NDSS)}, 2021.} This paper examines service workers as a privacy threat on the web platform. Service workers are event-driven scripts that a site registers to intercept requests and run in the background, and the authors show how their capabilities can be misused to retain and relay information even when a user is not actively interacting with the site. The paper analyses the workings of service workers and reports a large-scale measurement of their use and misuse across popular websites.
+\litheading{Advantages:}
+It provides a detailed account of service-worker capabilities and establishes that worker registrations and their caches are security-relevant persistent objects, which motivates treating them as first-class artifact classes in VESTIGE.
 
-\textbf{Advantages:} It provides a detailed account of service-worker capabilities and establishes that worker registrations and their caches are security-relevant persistent objects, which motivates treating them as first-class artifact classes in VESTIGE.
-
-\textbf{Disadvantages:}
-\begin{itemize}
+\litheading{Disadvantages:}
+\begin{itemize}[leftmargin=1.15em,labelsep=0.45em,topsep=0pt,itemsep=0pt,parsep=0pt]
   \item The threat model concerns web pages and site-registered workers, not the distinct question of an extension that causes a worker to be registered and then uninstalls itself.
   \item The work does not measure cleanup operations or the order in which registration and cache storage are removed.
   \item No artifact-level ledger or local inspection tool is produced.
 \end{itemize}
 
-\subsection*{REF [6] The Remote on the Local}
+\litref{6}{The Remote on the Local}
+This paper presents a security analysis of the Cache API as used by service workers. The authors show how an attacker who obtains a script-execution foothold on a page can abuse the cache to escalate an attack, for instance by serving manipulated or stale content from a cache that outlives the original compromise. The paper demonstrates that cache entries have a lifetime of their own, separate from the page session and from the worker that populated them.
 
-\textbf{REF [6] M. Squarcina, S. Calzavara and M. Maffei, ``The Remote on the Local: Exacerbating Web Attacks Via Service Workers Caches,'' in \emph{Proceedings of the IEEE Security and Privacy Workshops (WOOT)}, 2021, pp. 432--443.} This paper presents a security analysis of the Cache API as used by service workers. The authors show how an attacker who obtains a script-execution foothold on a page can abuse the cache to escalate an attack, for instance by serving manipulated or stale content from a cache that outlives the original compromise. The paper demonstrates that cache entries have a lifetime of their own, separate from the page session and from the worker that populated them.
+\litheading{Advantages:}
+The work documents empirically that caches are persistent, independently managed stores and that their removal is a distinct event. It directly supports VESTIGE's decision to separate service-worker unregistration from CacheStorage clearing.
 
-\textbf{Advantages:} The work documents empirically that caches are persistent, independently managed stores and that their removal is a distinct event. It directly supports VESTIGE's decision to separate service-worker unregistration from CacheStorage clearing.
-
-\textbf{Disadvantages:}
-\begin{itemize}
+\litheading{Disadvantages:}
+\begin{itemize}[leftmargin=1.15em,labelsep=0.45em,topsep=0pt,itemsep=0pt,parsep=0pt]
   \item The analysis is an attack construction on the web platform rather than a measurement protocol for extension residue.
   \item It does not define artifact classes, confidence tiers or an eviction ladder that can be applied in a local scanning tool.
   \item Extension-driven registration and post-uninstall observation are not addressed.
 \end{itemize}
 
-\subsection*{REF [7] Hardening the Security Analysis of Browser Extensions}
+\litref{7}{Hardening the Security Analysis of Browser Extensions}
+This paper revisits the security analysis of browser extensions and introduces new attack forms that earlier analyses did not cover, including password-stealing, traffic-stealing and inter-extension attacks. The authors build an analysis framework that combines static and dynamic techniques and evaluate it on a large set of extensions, reporting extensions that leak credentials, tamper with web traffic, or expose one another through cross-extension channels.
 
-\textbf{REF [7] B. Eriksson, P. Picazo-Sanchez and A. Sabelfeld, ``Hardening the Security Analysis of Browser Extensions,'' in \emph{Proceedings of the 37th ACM/SIGAPP Symposium on Applied Computing (SAC)}, 2022.} This paper revisits the security analysis of browser extensions and introduces new attack forms that earlier analyses did not cover, including password-stealing, traffic-stealing and inter-extension attacks. The authors build an analysis framework that combines static and dynamic techniques and evaluate it on a large set of extensions, reporting extensions that leak credentials, tamper with web traffic, or expose one another through cross-extension channels.
+\litheading{Advantages:}
+The paper broadens the threat catalogue for extensions and shows that interactions between extensions are a meaningful attack surface, which is consistent with VESTIGE's later support for dual-writer attribution runs.
 
-\textbf{Advantages:} The paper broadens the threat catalogue for extensions and shows that interactions between extensions are a meaningful attack surface, which is consistent with VESTIGE's later support for dual-writer attribution runs.
-
-\textbf{Disadvantages:}
-\begin{itemize}
+\litheading{Disadvantages:}
+\begin{itemize}[leftmargin=1.15em,labelsep=0.45em,topsep=0pt,itemsep=0pt,parsep=0pt]
   \item The goal is vulnerability discovery and classification; post-uninstall state and cleanup behaviour are not measured.
   \item The framework is heavy to deploy and is not packaged as a local, inspectable workbench.
   \item Analysis is concentrated on the live extension and its interactions, not on residue that outlives it.
 \end{itemize}
 
-\subsection*{REF [8] Arcanum}
+\litref{8}{Arcanum}
+Arcanum introduces dynamic taint tracking for Chrome extensions. The system follows data from sensitive sources in web pages and browser APIs through extension code to outbound sinks, which allows it to detect when an extension reads page content and transmits it. The authors apply the analysis to real extensions, study the false-positive challenges of taint propagation in event-driven extension code, and report privacy leaks that coarser network-only analysis would miss.
 
-\textbf{REF [8] Q. Xie, M. V. K. Murali, P. Pearce and F. Li, ``Arcanum: Detecting and Evaluating the Privacy Risks of Browser Extensions on Web Pages and Web Content,'' in \emph{Proceedings of the 33rd USENIX Security Symposium}, 2024.} Arcanum introduces dynamic taint tracking for Chrome extensions. The system follows data from sensitive sources in web pages and browser APIs through extension code to outbound sinks, which allows it to detect when an extension reads page content and transmits it. The authors apply the analysis to real extensions, study the false-positive challenges of taint propagation in event-driven extension code, and report privacy leaks that coarser network-only analysis would miss.
+\litheading{Advantages:}
+Arcanum demonstrates that fine-grained, provenance-aware dynamic analysis is feasible for browser extensions and that tracking the path from source to destination yields more defensible findings than traffic inspection alone. The provenance idea informs VESTIGE's ledger design.
 
-\textbf{Advantages:} Arcanum demonstrates that fine-grained, provenance-aware dynamic analysis is feasible for browser extensions and that tracking the path from source to destination yields more defensible findings than traffic inspection alone. The provenance idea informs VESTIGE's ledger design.
-
-\textbf{Disadvantages:}
-\begin{itemize}
+\litheading{Disadvantages:}
+\begin{itemize}[leftmargin=1.15em,labelsep=0.45em,topsep=0pt,itemsep=0pt,parsep=0pt]
   \item Taint tracking explains how data moves while the extension runs; it does not ask what remains after removal or which cleanup removes it.
   \item The technique requires instrumenting page and extension JavaScript and is computationally heavier than CDP-based snapshot collection.
   \item The output is a privacy-risk finding, not a survival-and-eviction record for storage artifacts.
 \end{itemize}
 
-\subsection*{REF [9] Advancing Web Browser Forensics}
+\litref{9}{Advancing Web Browser Forensics}
+This survey examines the state of web browser forensics. It reviews where browsers store artifacts such as history, downloads, cookies, cache, sessions and extension data, and it evaluates tools and techniques that investigators use to extract and interpret those artifacts. The authors discuss the challenges of tool validation, repeatability, anti-forensics and the rapid pace of browser change, and they identify gaps between the data that browsers store and the evidence that existing tools can reliably report.
 
-\textbf{REF [9] R. R. Chand, N. A. Sharma and M. A. Kabir, ``Advancing Web Browser Forensics: Critical Evaluation of Emerging Tools and Techniques,'' arXiv:2410.12605, October 2024.} This survey examines the state of web browser forensics. It reviews where browsers store artifacts such as history, downloads, cookies, cache, sessions and extension data, and it evaluates tools and techniques that investigators use to extract and interpret those artifacts. The authors discuss the challenges of tool validation, repeatability, anti-forensics and the rapid pace of browser change, and they identify gaps between the data that browsers store and the evidence that existing tools can reliably report.
+\litheading{Advantages:}
+The survey confirms that browser residue is a recognised forensic concern and that tool validation and repeatability are open problems. It provides the broader forensic context in which an evidence workbench for extension residue is useful.
 
-\textbf{Advantages:} The survey confirms that browser residue is a recognised forensic concern and that tool validation and repeatability are open problems. It provides the broader forensic context in which an evidence workbench for extension residue is useful.
-
-\textbf{Disadvantages:}
-\begin{itemize}
+\litheading{Disadvantages:}
+\begin{itemize}[leftmargin=1.15em,labelsep=0.45em,topsep=0pt,itemsep=0pt,parsep=0pt]
   \item The treatment of extensions is general; the survey does not offer a protocol for attributing residue to a specific extension or for staging cleanup.
   \item It reviews extraction tools rather than controlled, reproducible experiments with known ground truth.
   \item No artifact-level confidence model or selective eviction procedure is proposed.
 \end{itemize}
 
-\subsection*{REF [10] It's not Easy}
+\litref{10}{It's not Easy}
+This recent study applies supervised machine learning to the problem of detecting malicious Chrome Web Store extensions. The authors construct a labelled dataset, extract features from extension packages and metadata, and compare several classifiers. Their results highlight the practical limits of this approach: performance depends strongly on how the dataset is built, false positives remain costly, and the gap between benchmark accuracy and reliable deployment is substantial.
 
-\textbf{REF [10] B. Rosenzweig, V. Dalla Valle, G. Apruzzese and A. Fass, ``It's not Easy: Applying Supervised Machine Learning to Detect Malicious Extensions in the Chrome Web Store,'' arXiv:2509.21590, September 2025.} This recent study applies supervised machine learning to the problem of detecting malicious Chrome Web Store extensions. The authors construct a labelled dataset, extract features from extension packages and metadata, and compare several classifiers. Their results highlight the practical limits of this approach: performance depends strongly on how the dataset is built, false positives remain costly, and the gap between benchmark accuracy and reliable deployment is substantial.
+\litheading{Advantages:}
+The paper provides a current, sober assessment of store-scale detection and reinforces the value of evidence that a human reviewer can inspect, since opaque risk scores are difficult to defend operationally.
 
-\textbf{Advantages:} The paper provides a current, sober assessment of store-scale detection and reinforces the value of evidence that a human reviewer can inspect, since opaque risk scores are difficult to defend operationally.
-
-\textbf{Disadvantages:}
-\begin{itemize}
+\litheading{Disadvantages:}
+\begin{itemize}[leftmargin=1.15em,labelsep=0.45em,topsep=0pt,itemsep=0pt,parsep=0pt]
   \item The work is a detection study; it does not instrument a browser, observe behaviour or track residue after uninstall.
   \item The output is a class label whose explanation is indirect, in contrast to a ledger of directly observed artifacts.
   \item The collection and labelling of malicious extensions limits reproducibility for a local project.
@@ -184,30 +192,33 @@ Table~\ref{tab:priorart} positions VESTIGE relative to the surveyed work. The co
 
 The table shows that existing work is strong on discovering behaviour while an extension is active, and on describing residue at a platform level, but does not join the two into a per-artifact survival and eviction record. VESTIGE does not claim to discover post-uninstall residue; Chromium's own documentation describes its existence. The contribution is a reproducible method to attribute, stage and evict residue per artifact, with explicit coverage and confidence.
 
+\clearpage
 \section{Problem Statement}
 
-There is a need for a reproducible, local method to observe browser-extension activity in a controlled environment and to trace extension-associated artifacts through uninstall and selective cleanup stages. Existing tools either stop at the moment of removal, treat ``clear site data'' as a single opaque operation, or produce aggregate risk scores that cannot be audited artifact by artifact. Three specific gaps follow from this.
+The project began with a practical question: when a browser extension is removed, what does it leave behind, and which cleanup operation actually removes each item? The investigation showed that the browser's confirmation that an extension is no longer installed describes only the lifecycle of the package. It does not account for the objects that the extension created or caused: nodes and globals in an open page, site storage, cookies, service-worker registrations and cache entries can outlive removal and disappear only at different cleanup steps. Existing tools and interfaces leave four specific gaps.
 
-\begin{enumerate}[label=(\roman*), leftmargin=2.2em]
-  \item \textbf{No per-artifact survival record.} A user cannot see which objects were written by an extension, which of them outlive removal, and whether they survive reloads and browser restarts.
-  \item \textbf{No decomposition of cleanup.} Browser interfaces typically expose a single ``delete data'' action. It is not visible which storage families are removed by which narrower operation, and whether removing one object leaves another behind.
-  \item \textbf{No accountable coverage.} A short or negative observation is easily misread as a clean result. A method must report what it exercised, how directly each object was observed, and where attribution is uncertain.
+\begin{enumerate}[label=(\roman*), leftmargin=2.2em, itemsep=2pt, topsep=4pt]
+  \item \textbf{No per-artifact survival record.} A user cannot see which objects were written or caused by an extension, where each object is stored, which of them survive reloads and browser restarts, and which operation finally removes each one. Aggregate statements that data was left behind do not identify the object or its lifetime.
+  \item \textbf{Cleanup is presented as one opaque action.} Browser interfaces typically expose a single ``delete data'' or ``clear site data'' command. They do not show which storage families are affected by a narrower operation, or whether removing one family leaves another object and its contents intact. Without this decomposition, a user cannot tell whether cleanup was partial or complete.
+  \item \textbf{Coverage and confidence are not reported.} A short or negative observation is easily read as a clean result. The evidence must record which trigger pages were exercised, how directly each object was observed, and where attribution is uncertain, so that incomplete coverage cannot be mistaken for proof that an extension did nothing.
+  \item \textbf{Evidence is neither isolated nor reproducible.} Testing against a daily browser profile mixes extension effects with ordinary browsing state and risks exposing personal data. Extension traffic must remain local, cases must be repeatable, and the measurement method itself must be validated against known artefacts before its findings can be trusted.
 \end{enumerate}
 
-The method must also isolate each scan from the user's everyday browser profile, must not forward extension traffic to the public internet, and must not convert incomplete observation into a security verdict.
+Taken together, these gaps define the problem addressed by this project: a local, reproducible method is needed to observe browser-extension activity in an isolated environment, follow each extension-associated artifact through removal and selective cleanup, and report what was observed, where it came from, how long it survived, which operation removed it, and what the scan did not cover. The method must also avoid turning incomplete observation into a clean verdict or a judgement about intent.
 
+\clearpage
 \section{Objectives of the Project}
 
-The project is guided by the following objectives.
+The objectives translate the problem statement into concrete outcomes that can be checked in the implementation and in the evaluation. Each objective states both the action to be performed and the result it must deliver.
 
-\begin{enumerate}[label=\arabic*., leftmargin=2.0em]
-  \item Accept common extension package formats (unpacked folder, CRX, ZIP/XPI and Chrome Web Store identifier or URL) and extract manifest-level facts, including a deterministic identity, a SHA-256 tree hash, declared permissions and factual capability labels.
-  \item Run each case in a disposable Chromium profile that is separate from the user's daily browser and confined to a loopback safety boundary.
-  \item Capture network requests, DOM mutations, storage writes, service-worker activity, cookies, screenshots and page state while the extension is exercised on generated trigger pages.
-  \item Compare the same generated pages before installation, while the extension is active and after removal, so that site-native state is subtracted and only extension-associated objects are reported.
-  \item Apply a fixed, staged eviction sequence (cookies, web storage, worker unregistration, CacheStorage, all remaining site data) and record the first stage after which each artifact is no longer observed.
-  \item Present observations through an inspectable evidence ledger with provenance, value hashes, confidence tiers, survival trails and coverage, and export it as a standalone HTML report, JSON evidence and an evidence ZIP.
-  \item Calibrate the measurement claim with controlled mechanism-representative extensions, an independent oracle stream, a no-write control and dual-writer runs, without requiring such cooperation from real extensions.
+\begin{enumerate}[label=\arabic*., leftmargin=2.0em, itemsep=3pt, topsep=4pt]
+  \item \textbf{Accept and identify extension packages consistently.} Support unpacked folders, CRX packages, ZIP/XPI archives and Chrome Web Store identifiers or URLs as scan inputs. For each source, parse the manifest, derive a stable extension identity, compute a SHA-256 tree hash, record declared permissions, host matches and factual capability labels, and reject unsafe archive paths. The result is a documented starting record for every scan.
+  \item \textbf{Run every scan in an isolated, disposable browser.} Create a fresh Chromium profile inside the case directory and drive it through Playwright and the Chrome DevTools Protocol. Map host resolution to loopback so that extension traffic cannot leave the machine, and never open or modify the user's everyday browser profile. This gives each investigation a safe and repeatable environment.
+  \item \textbf{Observe behaviour under controlled trigger pages.} Generate a bounded, de-duplicated set of trigger pages from the extension's declared match patterns and serve them over loopback HTTP and HTTPS. Visit the pages before installation, while the extension is active and after removal, capturing network requests, DOM mutations, storage writes, cookies, service-worker registrations, screenshots and page state.
+  \item \textbf{Attribute residual state to the extension.} Compare the same generated pages across the baseline, active and post-removal snapshots, subtract state that the site creates on its own, and retain only objects associated with the extension. Every retained object is recorded with its type, origin, container and provenance rather than as an aggregate count.
+  \item \textbf{Measure survival and selective eviction per artifact.} Track each object through the observation stages and record when it was first and last seen. Apply a fixed, cumulative sequence that clears cookies (S7a), web storage (S7b), service-worker registrations (S7c), CacheStorage (S7d) and all remaining site data (S7), and report the first stage at which each object is absent. The ordered ladder exposes which cleanup operation removes which class of residue.
+  \item \textbf{Present and export an inspectable evidence ledger.} Give the reviewer a case view with the artifact ledger, evidence reading, eviction ladder and coverage information, where each entry shows provenance, a value hash, a bounded preview, confidence and a survival trail. Export the same case as a standalone HTML report, JSON evidence and an evidence ZIP without requiring a database service, and delete the raw profile by default.
+  \item \textbf{Validate the measurement with controlled calibration.} Use mechanism-representative extensions, an independent oracle, a no-write control and dual-writer runs to check that artifact classes are recovered, attributed and evicted as expected and that false positives are bounded. Calibration validates the instrument itself and is never required of an ordinary extension under test.
 \end{enumerate}
 
 \section{Proposed System}
