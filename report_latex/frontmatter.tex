@@ -183,7 +183,7 @@ We, \textbf{Lishanth Reddy C (1SB24IC018)}, \textbf{Nayeem Azman (1SB24IC022)} a
 \setlength{\parskip}{0pt}
 \leftskip=0pt \rightskip=-3.5pt
 \vspace{15.3pt}
-Browser extensions extend browser functionality by interacting with web pages, observing or modifying page content, issuing network requests and storing information in browser-managed locations. When an extension is removed, these actions do not automatically explain whether related data remains in the browser profile, where the data was stored, or which cleanup operation removes it. A simple statement that an extension has been uninstalled is therefore not sufficient for examining its observable effects. A repeatable method is required to observe extension activity, compare browser state before and after removal, and present the resulting evidence with clear limitations. VESTIGE is a local evidence workbench developed to examine browser-extension behaviour and post-uninstall residue in a disposable Chromium profile. It accepts an unpacked extension directory, a CRX package, a ZIP/XPI archive, or a Chrome Web Store identifier or URL. For each case, the application prepares an isolated browser profile, records a baseline, installs the extension through browser automation and visits locally generated trigger pages. During execution, it collects observable activity such as network requests, DOM mutations, storage writes, service-worker events, cookies, page state and screenshots. The extension is then removed, and the same trigger pages are revisited to identify artifacts that remain observable after uninstallation. A staged eviction process is used to distinguish the effects of individual cleanup operations. The sequence separately applies cookie cleanup, web-storage cleanup, service-worker unregistration, CacheStorage cleanup and a final site-data clear. After each operation, the application re-observes the relevant state and records the stage at which an artifact is no longer detected. This provides a traceable survival history instead of reporting only the final state after all cleanup operations have completed. The collected observations are organised in a provenance-oriented evidence ledger. Each artifact entry can include its type, origin, storage container, first and last observed stages, eviction stage, value hash, confidence and survival trail. The application also provides case views, evidence-category views and exportable HTML, JSON and ZIP reports so that the observations can be reviewed outside the live interface. A fresh profile is used for each case, and the documented workflow operates with locally generated trigger pages mapped to loopback rather than intentionally forwarding extension traffic to the public internet. The documented controlled calibration reports 18 completed runs, detection of all 45 expected artifact classes, zero control false positives in three control runs, and a mean pairwise Jaccard reproducibility score of 1.00. These measurements describe the controlled test mechanisms and calibration environment; they should not be interpreted as proof of equivalent detection coverage for every browser extension. Trigger coverage depends on the generated pages and conditions exercised during a scan, and some extension behaviour may require authentication, user interaction or other conditions not reproduced by the test. VESTIGE is therefore intended as an evidence collection and measurement workbench, not as a malware scanner or an automated safety-verdict system.
+In this mini project, the observable behaviour of browser extensions and the data that remains after their removal are examined. Browser extensions extend browser functionality by interacting with web pages, observing or modifying page content, issuing network requests and storing information in browser-managed locations. When an extension is removed, these actions do not automatically explain whether related data remains in the browser profile, where the data was stored, or which cleanup operation removes it. A simple statement that an extension has been uninstalled is therefore not sufficient for examining its observable effects. A repeatable method is required to observe extension activity, compare browser state before and after removal, and present the resulting evidence with clear limitations. VESTIGE is a local evidence workbench developed to examine browser-extension behaviour and post-uninstall residue in a disposable Chromium profile. It accepts an unpacked extension directory, a CRX package, a ZIP/XPI archive, or a Chrome Web Store identifier or URL. For each case, the application prepares an isolated browser profile, records a baseline, installs the extension through browser automation and visits locally generated trigger pages. During execution, it collects observable activity such as network requests, DOM mutations, storage writes, service-worker events, cookies, page state and screenshots. The extension is then removed, and the same trigger pages are revisited to identify artifacts that remain observable after uninstallation. A staged eviction process is used to distinguish the effects of individual cleanup operations. The sequence separately applies cookie cleanup, web-storage cleanup, service-worker unregistration, CacheStorage cleanup and a final site-data clear. After each operation, the application re-observes the relevant state and records the stage at which an artifact is no longer detected. This provides a traceable survival history instead of reporting only the final state after all cleanup operations have completed. The collected observations are organised in a provenance-oriented evidence ledger. Each artifact entry can include its type, origin, storage container, first and last observed stages, eviction stage, value hash, confidence and survival trail. The application also provides case views, evidence-category views and exportable HTML, JSON and ZIP reports so that the observations can be reviewed outside the live interface. A fresh profile is used for each case, and the documented workflow operates with locally generated trigger pages mapped to loopback rather than intentionally forwarding extension traffic to the public internet. The documented controlled calibration reports 18 completed runs, detection of all 45 expected artifact classes, zero control false positives in three control runs, and a mean pairwise Jaccard reproducibility score of 1.00. These measurements describe the controlled test mechanisms and calibration environment; they should not be interpreted as proof of equivalent detection coverage for every browser extension. Trigger coverage depends on the generated pages and conditions exercised during a scan, and some extension behaviour may require authentication, user interaction or other conditions not reproduced by the test. VESTIGE is therefore intended as an evidence collection and measurement workbench, not as a malware scanner or an automated safety-verdict system.
 \par
 \endgroup
 
@@ -196,3 +196,59 @@ Browser extensions extend browser functionality by interacting with web pages, o
 %  LIST OF FIGURES
 % ---------------------------------------------------------------------
 \lofpage
+
+% ---------------------------------------------------------------------
+%  LIST OF TABLES
+% ---------------------------------------------------------------------
+\lotpage
+
+% ---------------------------------------------------------------------
+%  LIST OF ABBREVIATIONS
+% ---------------------------------------------------------------------
+\clearpage
+\phantomsection\addcontentsline{toc}{frontmatter}{List of abbreviations}
+\frontheading{LIST OF ABBREVIATIONS}
+\vspace{0.6em}
+\begingroup
+\fontsize{12}{14.4}\selectfont
+\renewcommand{\arraystretch}{1.0}
+\noindent
+\begin{tabularx}{\textwidth}{@{}>{\bfseries}p{0.18\textwidth}X@{}}
+API & Application Programming Interface \\[3pt]
+ASGI & Asynchronous Server Gateway Interface \\[3pt]
+BE & Bachelor of Engineering \\[3pt]
+CDP & Chrome DevTools Protocol \\[3pt]
+CLI & Command-Line Interface \\[3pt]
+CPU & Central Processing Unit \\[3pt]
+CRX & Chrome extension package format \\[3pt]
+CSE & Computer Science and Engineering \\[3pt]
+CSS & Cascading Style Sheets \\[3pt]
+CSV & Comma-Separated Values \\[3pt]
+CWS & Chrome Web Store \\[3pt]
+DOM & Document Object Model \\[3pt]
+FR & Functional Requirement \\[3pt]
+HTML & HyperText Markup Language \\[3pt]
+HTTP & HyperText Transfer Protocol \\[3pt]
+HTTPS & HyperText Transfer Protocol Secure \\[3pt]
+ID & Identifier \\[3pt]
+IoT & Internet of Things \\[3pt]
+JSON & JavaScript Object Notation \\[3pt]
+JSONL & JSON Lines \\[3pt]
+MV3 & Manifest Version 3 \\[3pt]
+NFR & Non-Functional Requirement \\[3pt]
+OS & Operating System \\[3pt]
+PDF & Portable Document Format \\[3pt]
+PNG & Portable Network Graphics \\[3pt]
+RAM & Random Access Memory \\[3pt]
+SHA-256 & Secure Hash Algorithm, 256-bit \\[3pt]
+SPA & Single-Page Application \\[3pt]
+SW & Service Worker \\[3pt]
+TLS & Transport Layer Security \\[3pt]
+UI & User Interface \\[3pt]
+URL & Uniform Resource Locator \\[3pt]
+USN & University Seat Number \\[3pt]
+UTF-8 & Unicode Transformation Format, 8-bit \\[3pt]
+VTU & Visvesvaraya Technological University \\[3pt]
+XPI & Cross-Platform Installer (legacy Firefox extension package)
+\end{tabularx}
+\endgroup

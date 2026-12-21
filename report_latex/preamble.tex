@@ -115,6 +115,12 @@
   {\hspace*{-6.9em}\stepcounter{lofnum}\makebox[1.9em][l]{\thelofnum.}\makebox[5.0em][l]{Fig \thecontentslabel}}
   {}
   {\hspace{0.8em}\hfill\thecontentspage}
+\newcounter{lotnum}
+\titlecontents{table}[7.9em]
+  {\addvspace{0pt}}
+  {\hspace*{-7.9em}\stepcounter{lotnum}\makebox[1.9em][l]{\thelotnum.}\makebox[6.0em][l]{Table \thecontentslabel}}
+  {}
+  {\hspace{0.8em}\hfill\thecontentspage}
 
 % ---------- Headers and footers ----------
 \usepackage{fancyhdr}
@@ -260,10 +266,20 @@
 
 \newcommand{\lofpage}{%
   \clearpage
+  \phantomsection\addcontentsline{toc}{frontmatter}{List of figures}%
   \frontheading{LIST OF FIGURES}
   \vspace{0.6em}
   \setcounter{lofnum}{0}%
   \begingroup\csname @starttoc\endcsname{lof}\endgroup%
+}
+
+\newcommand{\lotpage}{%
+  \clearpage
+  \phantomsection\addcontentsline{toc}{frontmatter}{List of tables}%
+  \frontheading{LIST OF TABLES}
+  \vspace{0.6em}
+  \setcounter{lotnum}{0}%
+  \begingroup\csname @starttoc\endcsname{lot}\endgroup%
 }
 
 % ---------- Compact screenshot rows for the interface walkthrough ----------
